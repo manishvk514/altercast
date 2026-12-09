@@ -8,6 +8,7 @@ Keys are never printed.
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass
 
 from engine.config import PROJECT_ROOT
@@ -54,24 +55,33 @@ def check_fish(timeout_s: float = 15.0) -> KeyStatus:
     except ImportError as e:
         return KeyStatus("fish", True, False, f"a Python package is missing ({e.name}) — run "
                          "`make setup-python` once, then start the app again")  # fmt: skip
-    try:
-        r = requests.post(
-            FISH_URL,
-            data=msgpack.packb({"text": "OK.", "format": "mp3", "latency": "balanced"}),
-            headers={
-                "Authorization": f"Bearer {key}",
-                "model": "s2.1-pro-free",
-                "Content-Type": "application/msgpack",
-            },
-            timeout=timeout_s,
-        )
-    except Exception as e:  # network down, DNS, proxy …
-        return KeyStatus(
-            "fish", True, False, f"could not reach api.fish.audio ({type(e).__name__})"
-        )
-    if r.status_code == 200:
-        return KeyStatus("fish", True, True, "Fish Audio key works")
-    return KeyStatus("fish", True, r.status_code == 429, _explain(r.status_code, FISH_KEYS_PAGE))
+    # A busy or briefly-down service (429, 5xx, network) must not switch cloning off for the
+    # whole run: retry a little, then still use Fish (each line falls back to the offline voice).
+    code, err = 0, ""
+    for attempt in range(3):
+        try:
+            r = requests.post(
+                FISH_URL,
+                data=msgpack.packb({"text": "OK.", "format": "mp3", "latency": "balanced"}),
+                headers={
+                    "Authorization": f"Bearer {key}",
+                    "model": "s2.1-pro-free",
+                    "Content-Type": "application/msgpack",
+                },
+                timeout=timeout_s,
+            )
+            code, err = r.status_code, ""
+        except Exception as e:  # network down, DNS, proxy …
+            code, err = 0, type(e).__name__
+        if code == 200:
+            return KeyStatus("fish", True, True, "Fish Audio key works")
+        if code in (401, 402, 403):
+            return KeyStatus("fish", True, False, _explain(code, FISH_KEYS_PAGE))
+        if attempt < 2:
+            time.sleep(2.0)
+    why = f"could not reach api.fish.audio ({err})" if err else f"HTTP {code}"
+    msg = f"Fish Audio is busy or briefly down ({why}); still used and retried"
+    return KeyStatus("fish", True, True, msg)
 
 
 def check_groq(timeout_s: float = 10.0) -> KeyStatus:

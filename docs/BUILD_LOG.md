@@ -740,3 +740,12 @@ hosted engine as default.
   voice mid-play: no errors, audio clock in sync with video (43.90 s vs 43.91 s).
 - Why the built-in voices sound flat: Fish clones a Kokoro (synthetic) reference. Human recordings with
   permission are the fix — see docs/VOICE_CLONING.md.
+
+## 2026-12-09 — Voice Studio live; cloning no longer switched off by a brief Fish outage
+- Both Spaces (app + private Voice Studio) now build from manishvk514/altercast main (their Dockerfiles
+  still pointed at the old repo, so the Studio ran old code that built test clips before starting and
+  hit Hugging Face's 30-min start limit). Studio now starts in ~4 min.
+- Found: Fish answered HTTP 503 once at startup → the engine chose offline Kokoro for the whole run →
+  voice cloning off on both Spaces. check_fish now retries and treats 429/5xx/network as transient
+  (Fish stays on; each line already falls back to Kokoro). Bad key / no credit still switch it off.
+  Tests: tests/test_keycheck_fish.py.
