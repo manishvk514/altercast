@@ -195,7 +195,7 @@ const v=$("v");
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
 // What the client sees: settings.json, written from the Voice Studio's Demo page controls.
 const SDEF={clips:{},modes:{orig:true,over:true,crowd:false},badge:true,intro:true,caption:true,caption_details:true,
-  transcript:true,pipeline:true,stats:true,how:false,footer:false,credit:"short",skip_speakers:{}};
+  transcript:true,pipeline:true,stats:false,how:false,footer:false,credit:"short",skip_speakers:{}};
 let S={...SDEF},LIST=[];
 const skip=()=>new Set(((S.skip_speakers||{})[C&&C.id]||[]).map(Number));
 const SPKV=()=>SPK().filter(k=>!skip().has(k));
@@ -226,15 +226,19 @@ function startNode(buf,when,offset,gainNode,meta){
 function scheduleVoices(only){
   const t=v.currentTime,now=ac().currentTime;
   if(mode==="orig")return;
-  for(const l of C.lines){
-    if(only&&l.speaker!==only)continue;
-    if(skip().has(l.speaker))continue;
-    const vid=sel[l.speaker],buf=bufs[l.id+"|"+vid];if(!buf)continue;
-    if(l.start+buf.duration<=t)continue;
-    const when=startAt+l.start;
-    const g=ac().createGain();g.gain.value=1;g.connect(ac().destination);
-    if(when<now)startNode(buf,now,now-when,g,{spk:l.speaker});else startNode(buf,when,0,g,{spk:l.speaker});
-  }
+  C.lines.forEach((l,i)=>{
+    if(only&&l.speaker!==only)return;
+    if(skip().has(l.speaker))return;
+    const vid=sel[l.speaker],buf=bufs[l.id+"|"+vid];if(!buf)return;
+    // a line may only sound until the next line starts (any speaker): voices never overlap
+    const until=Math.min(l.start+buf.duration,i+1<C.lines.length?C.lines[i+1].start:C.duration);
+    if(until<=t)return;
+    const when=startAt+l.start,end=startAt+until;
+    const g=ac().createGain();g.connect(ac().destination);
+    g.gain.setValueAtTime(1,Math.max(now,end-0.08));g.gain.linearRampToValueAtTime(0,Math.max(now,end));
+    const n=when<now?startNode(buf,now,now-when,g,{spk:l.speaker}):startNode(buf,when,0,g,{spk:l.speaker});
+    n.stop(Math.max(now,end)+0.01);
+  });
 }
 function scheduleAll(){
   stopAll();const a=ac();const t=v.currentTime;startAt=a.currentTime-t;
@@ -243,8 +247,9 @@ function scheduleAll(){
   const base=mode==="orig"?1:mode==="over"?0.32:1;
   bgGain.gain.setValueAtTime(base,a.currentTime);
   if(mode==="over"){ // duck the original further while a character voice speaks
-    for(const l of C.lines){const own=skip().has(l.speaker);const d=own?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||0);const s=startAt+l.start,e=s+d;
-      if(e<a.currentTime)continue;bgGain.gain.setTargetAtTime(own?1:0.16,Math.max(a.currentTime,s-0.05),0.06);bgGain.gain.setTargetAtTime(base,Math.max(a.currentTime,e),0.15);}
+    C.lines.forEach((l,i)=>{const own=skip().has(l.speaker);const room=(i+1<C.lines.length?C.lines[i+1].start:C.duration)-l.start;
+      const d=Math.min(room,own?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||0));const s=startAt+l.start,e=s+d;
+      if(e<a.currentTime)return;bgGain.gain.setTargetAtTime(own?1:0.16,Math.max(a.currentTime,s-0.05),0.06);bgGain.gain.setTargetAtTime(base,Math.max(a.currentTime,e),0.15);});
   }
   if(bg)startNode(bg,a.currentTime,t,bgGain,{spk:0});
   scheduleVoices();

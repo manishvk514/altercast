@@ -79,3 +79,26 @@ def test_api_only_the_studio_controls_the_demo_page(tmp_path: Path) -> None:
         assert json.loads((tmp_path / "site" / "settings.json").read_text())["stats"] is True
         main.manager.demo = None
         assert c.get("/api/demo/settings").status_code == 409
+
+
+def test_owner_line_check_moves_speaker_and_respeaks_changed_words(tmp_path: Path) -> None:
+    from engine.demo_sync import clip_lines, save_clip_lines
+
+    site = _site(tmp_path)
+    cj = json.loads((tmp_path / "clips" / "c1" / "clip.json").read_text())
+    for ln in cj["lines"]:
+        ln["voices"] = {"cu_a": {"file": f"lines/{ln['id']}_cu_a.mp3"}}
+        (tmp_path / "clips" / "c1" / "lines").mkdir(exist_ok=True)
+        (tmp_path / "clips" / "c1" / "lines" / f"{ln['id']}_cu_a.mp3").write_bytes(b"x")
+    (tmp_path / "clips" / "c1" / "clip.json").write_text(json.dumps(cj))
+    out = save_clip_lines(site, "c1", [{"id": "L1", "speaker": 2, "checked": True},
+                                       {"id": "L2", "text": "b, fixed"}],
+                          {"1": "Play-by-play", "2": "Analyst"})  # fmt: skip
+    got = {ln["id"]: ln for ln in out["lines"]}
+    assert got["L1"]["speaker"] == 2 and got["L1"]["checked"] is True
+    saved = json.loads((tmp_path / "clips" / "c1" / "clip.json").read_text())
+    l1, l2 = saved["lines"][0], saved["lines"][1]
+    assert l1["voices"]  # a speaker change keeps the audio
+    assert l2["text"] == "b, fixed" and l2["voices"] == {}  # new words: spoken again later
+    assert not (tmp_path / "clips" / "c1" / "lines" / "L2_cu_a.mp3").exists()
+    assert clip_lines(site, "c1")["speaker_names"] == {"1": "Play-by-play", "2": "Analyst"}

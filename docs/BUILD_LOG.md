@@ -819,3 +819,31 @@ hosted engine as default.
   is one place to control voices.
 - Checked in Chromium with the live clip data. FOX: 2 voice cards (Speaker 1 · Analyst, Speaker 2 · Play-by-play);
   5 voices each; captions at 3/12/24 s correct; no "undefined" labels. Lacrosse: 2 cards, 20 lines.
+
+## 2026-12-11 — Demo lines rechecked: no overlaps, missed speech, speakers checked by ear
+- Problems found in the published clips (from their clip.json):
+  - 15 of 33 character lines ran past the start of the next line by up to 2.1 s, because the limit was 1.35× speed.
+  - Lines were cut mid-sentence ("…Look to" / "Look to me as though…").
+  - Speech was missed: Whisper large-v3 finds "Oregon coaches in the sideline area", "There it is. It's Bell",
+    "what a save" and "Yeah, I think so", none of which the live run had.
+  - Lacrosse had 18 of 20 lines on one speaker.
+- Fixes:
+  - `engine/demo_sync.fit` trims TTS silence, allows up to 1.6×, and fades out at the slot end. A line's slot ends
+    when the next line starts (any speaker).
+  - The page also stops every voice at the next line's start, including after a voice switch mid-play.
+  - The Studio now re-speaks any line that lacks audio in a voice on the demo (re-cut or re-worded lines).
+  - "Measured on this clip" is hidden by default.
+- Offline line check, scripts kept in the session scratchpad, not the repo:
+  - Demucs separates the commentary from the crowd.
+  - faster-whisper large-v3 gives word timings; text is split into sentences.
+  - ECAPA fingerprints every 0.2 s; spectral clustering groups them; speakers are assigned per sentence and refined
+    from confident sentences.
+  - Mood is scored on loudness, pitch and pace against that speaker's own median.
+  - Lacrosse: 2 speakers, play-by-play and analyst. 4 of 22 sentences have a small fingerprint margin (< 0.08):
+    the shouted goal call, the hat-trick call, "three goals, two assists" and "that's just ridiculous". A second,
+    mic-colour check was only 11/16 on known sentences, so it is not used. These lines are marked "please check".
+  - FOX: 3 voices (analyst, play-by-play, stadium announcer).
+- Studio → Demo page → "Check lines & speakers by ear":
+  - Play each line's original audio, set S1/S2, and fix words.
+  - A speaker change needs no new audio. Changed words drop that line's audio and the Studio re-speaks it.
+  - Endpoints: `GET/POST /api/demo/clips/{id}`. Tested in `tests/test_demo_settings.py`.

@@ -3,6 +3,7 @@
 // open copies of the page pick it up within 15 seconds without a reload.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type DemoPageClip, type DemoPageSettings } from "../net/api";
+import { DemoLines } from "./DemoLines";
 
 type Flag = "intro" | "caption" | "caption_details" | "badge" | "transcript" | "pipeline" | "stats" | "how" | "footer";
 
@@ -29,6 +30,7 @@ export function DemoControl() {
   const [url, setUrl] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -95,8 +97,12 @@ export function DemoControl() {
                       change({ ...s, skip_speakers: { ...s.skip_speakers, [c.id]: next } });
                     }} />
                 ))}
+                <button type="button" className="btn-ghost !py-1 text-xs" onClick={() => setOpen(open === c.id ? null : c.id)}>
+                  {open === c.id ? "Close line check" : "Check lines & speakers by ear"}
+                </button>
               </div>
             )}
+            {open === c.id && <DemoLines cid={c.id} site={url} />}
           </div>
         ))}
       </Section>

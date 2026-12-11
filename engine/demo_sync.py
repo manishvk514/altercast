@@ -34,7 +34,7 @@ import numpy as np
 from engine.voices_custom import PREFIX
 
 SR = 44100
-MAX_TEMPO = 1.35  # same as demo/build_clip.py
+MAX_TEMPO = 1.6  # a character line is sped up at most this much to fit its slot
 KBPS = 96
 
 # speak(text, voice_id, emotion) -> (audio float32 mono, sample rate); raises if the voice could
@@ -118,16 +118,44 @@ def site_from_env() -> Site | None:
 
 
 # ---------------------------------------------------------------- audio helpers
+def trim_silence(audio: np.ndarray, sr: int, floor_db: float = -40.0) -> np.ndarray:
+    """Drop the quiet lead-in and tail a TTS engine adds (keeps 40 ms either side)."""
+    if not len(audio):
+        return audio
+    hop = max(1, sr // 100)
+    frames = np.abs(audio[: len(audio) // hop * hop]).reshape(-1, hop).max(axis=1)
+    if not len(frames) or frames.max() <= 0:
+        return audio
+    loud = np.flatnonzero(frames > frames.max() * 10 ** (floor_db / 20))
+    pad = int(0.04 * sr)
+    return audio[max(0, loud[0] * hop - pad) : min(len(audio), (loud[-1] + 1) * hop + pad)]
+
+
+def slot(lines: list[dict[str, Any]], i: int, duration: float) -> float:
+    """Seconds line i may use: until the next line starts (any speaker), so voices never overlap."""
+    nxt = float(lines[i + 1]["start"]) if i + 1 < len(lines) else duration
+    return max(0.3, nxt - float(lines[i]["start"]) - 0.08)
+
+
 def fit(audio: np.ndarray, sr: int, window: float) -> tuple[np.ndarray, float]:
-    """Speed a line up (at most MAX_TEMPO) so it fits its slot, resampled to SR."""
+    """Fit a spoken line into its slot: trim silence, speed up (at most MAX_TEMPO), resample to
+    SR. Anything still longer than the slot is faded out at its end, so it can never run into
+    the next line."""
+    audio = trim_silence(audio.astype(np.float32), sr)
     dur = len(audio) / sr
-    tempo = min(MAX_TEMPO, max(1.0, dur / max(0.5, window)))
+    tempo = min(MAX_TEMPO, max(1.0, dur / max(0.3, window)))
     out = subprocess.run(
         ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
          "-filter:a", f"atempo={tempo:.3f}", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-        input=audio.astype(np.float32).tobytes(), capture_output=True, check=True,
+        input=audio.tobytes(), capture_output=True, check=True,
     ).stdout  # fmt: skip
-    return np.frombuffer(out, dtype=np.float32).copy(), tempo
+    y = np.frombuffer(out, dtype=np.float32).copy()
+    limit = int(window * SR)
+    if len(y) > limit:
+        y = y[:limit]
+        fade = min(len(y), int(0.12 * SR))
+        y[len(y) - fade :] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return y, tempo
 
 
 def to_mp3(audio: np.ndarray, path: Path) -> None:
@@ -225,37 +253,56 @@ class DemoSync:
         if not shown and not (set(want) & (have | set(add))):
             shown = base  # never leave the demo without a voice
         builtin = [x[0] for x in shown] != [x[0] for x in vlist if not x[0].startswith(PREFIX)]
-        if not (add or drop or renamed or builtin):
+        missing = any(
+            v not in ln["voices"]
+            for ln in lines
+            for v in [x[0] for x in shown] + [x for x in have if x in want]
+        )
+        if not (add or drop or renamed or builtin or missing):
             return False
 
         files: dict[str, Path] = {}
         deletes: list[str] = []
         tmp = Path(tempfile.mkdtemp(prefix="demo_sync_"))
         added = []
-        for v in add:
+        speak = self.speak
+
+        def speak_lines(v: str, label: str, idx: list[int]) -> bool:
+            """Speak lines idx in voice v; all or nothing (a failure leaves the clip as it was)."""
             made: dict[str, Path] = {}
             entries: dict[str, dict[str, Any]] = {}
             try:
-                for i, ln in enumerate(lines):
-                    self.progress = f"{want[v]['name']} on {cid}: line {i + 1} of {len(lines)}"
-                    nxt = lines[i + 1]["start"] if i + 1 < len(lines) else cj["duration"]
-                    window = max(ln["end"] - ln["start"], nxt - ln["start"] - 0.1)
-                    audio, sr = self.speak(ln["text"], v, ln.get("emotion") or "neutral")
-                    fitted, tempo = fit(audio, sr, window)
+                for n, i in enumerate(idx):
+                    ln = lines[i]
+                    self.progress = f"{label} on {cid}: line {n + 1} of {len(idx)}"
+                    audio, sr = speak(ln["text"], v, ln.get("emotion") or "neutral")
+                    fitted, tempo = fit(audio, sr, slot(lines, i, cj["duration"]))
                     name = f"lines/{ln['id']}_{v}.mp3"
                     to_mp3(fitted, tmp / f"{ln['id']}_{v}.mp3")
                     made[f"clips/{cid}/{name}"] = tmp / f"{ln['id']}_{v}.mp3"
                     entries[ln["id"]] = {"file": name, "dur": round(len(fitted) / SR, 2),
                                          "tempo": round(tempo, 2)}  # fmt: skip
             except Exception as e:  # this voice waits for the next round; others go ahead
-                self.error = f"{want[v]['name']}: {type(e).__name__}: {e}"[:300]
+                self.error = f"{label}: {type(e).__name__}: {e}"[:300]
+                return False
+            for i in idx:
+                lines[i]["voices"][v] = entries[lines[i]["id"]]
+            files.update(made)
+            return True
+
+        for v in add:
+            if not speak_lines(v, want[v]["name"], list(range(len(lines)))):
                 on_demo.discard(v)
                 continue
-            for ln in lines:
-                ln["voices"][v] = entries[ln["id"]]
-            files.update(made)
             vlist.append([v, want[v]["name"], description(want[v])])
             added.append(want[v]["name"])
+        repaired = []
+        for v, label in [(x[0], x[1]) for x in shown] + [
+            (x, want[x]["name"]) for x in have if x in want
+        ]:  # lines re-cut since the voice was made: speak just those
+            gap = [i for i, ln in enumerate(lines) if v not in ln["voices"]]
+            if gap and speak_lines(v, label, gap):
+                repaired.append(label)
         for v in drop:
             for ln in lines:
                 gone = ln["voices"].pop(v, None)
@@ -266,7 +313,7 @@ class DemoSync:
             cj["default_voices"] = {k: x for k, x in dv.items() if x != v}
         for x in renamed:
             x[1] = want[x[0]]["name"]
-        if not (added or drop or renamed or builtin):
+        if not (added or drop or renamed or builtin or repaired):
             return False
         cj["builtin_voice_list"] = base
         cj["voice_list"] = shown + [x for x in vlist if x[0].startswith(PREFIX)]
@@ -275,7 +322,8 @@ class DemoSync:
         parts = [f"add {', '.join(added)}" if added else "",
                  f"remove {', '.join(drop)}" if drop else "",
                  "rename" if renamed else "",
-                 "built-in voices shown/hidden" if builtin else ""]  # fmt: skip
+                 "built-in voices shown/hidden" if builtin else "",
+                 f"re-spoke new lines in {', '.join(repaired)}" if repaired else ""]  # fmt: skip
         self.progress = f"saving {cid}"
         what = "; ".join(p for p in parts if p)
         self.site.commit(files, deletes, f"Voice Studio: {what} ({cid})")
@@ -296,7 +344,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "caption_details": True,  # mood and original→character chips in the caption
     "transcript": True,  # "Who said what" list beside the video, follows playback
     "pipeline": True,  # "What the engine is doing on this line"
-    "stats": True,  # "Measured on this clip"
+    "stats": False,  # "Measured on this clip"
     "how": False,  # "How it works"
     "footer": False,  # footer line
     "credit": "short",  # footage credit: "short" (required by the licence) or "full"
@@ -368,3 +416,58 @@ def clips_overview(site: Site) -> list[dict[str, Any]]:
             "speakers": speakers,
         })  # fmt: skip
     return out
+
+
+# ---------------------------------------------------------------- owner's line check
+def clip_lines(site: Site, cid: str) -> dict[str, Any]:
+    """One demo clip's lines, for the owner to check speakers and words by ear."""
+    raw = site.read(f"clips/{cid}/clip.json")
+    if raw is None:
+        raise KeyError(cid)
+    cj = json.loads(raw)
+    keep = ("id", "start", "end", "speaker", "speaker_conf", "checked", "emotion", "text")
+    return {
+        "id": cid,
+        "title": cj.get("title", cid),
+        "speaker_names": cj.get("speaker_names") or {},
+        "lines": [{k: ln.get(k) for k in keep} for ln in cj["lines"]],
+    }
+
+
+def save_clip_lines(
+    site: Site, cid: str, edits: list[dict[str, Any]], names: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """Apply the owner's checks: a new speaker needs no new audio (every line is already spoken
+    in every voice); changed words drop that line's audio so the Studio speaks it again."""
+    raw = site.read(f"clips/{cid}/clip.json")
+    if raw is None:
+        raise KeyError(cid)
+    cj = json.loads(raw)
+    by_id = {ln["id"]: ln for ln in cj["lines"]}
+    deletes: list[str] = []
+    for e in edits:
+        ln = by_id.get(str(e.get("id")))
+        if ln is None:
+            continue
+        if "speaker" in e:
+            n = int(e["speaker"])
+            if not 1 <= n <= 8:
+                raise ValueError("speaker must be 1–8")
+            ln["speaker"] = n
+        text = str(e.get("text", ln["text"])).strip()
+        if text and text != ln["text"]:
+            ln["text"] = text
+            deletes += [f"clips/{cid}/{v['file']}" for v in ln["voices"].values()]
+            ln["voices"] = {}
+        if e.get("checked"):
+            ln["checked"] = True
+    if names:
+        clean = {str(k): str(v).strip()[:40] for k, v in names.items()}
+        cj["speaker_names"] = {k: v for k, v in clean.items() if v}
+    cj["speakers"] = max(ln["speaker"] for ln in cj["lines"])
+    tmp = Path(tempfile.mkdtemp(prefix="demo_lines_")) / "clip.json"
+    tmp.write_text(json.dumps(cj, indent=1))
+    site.commit({f"clips/{cid}/clip.json": tmp}, deletes, f"Voice Studio: lines checked ({cid})")
+    tmp.unlink()
+    tmp.parent.rmdir()
+    return clip_lines(site, cid)

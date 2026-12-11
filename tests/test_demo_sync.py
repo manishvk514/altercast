@@ -95,3 +95,39 @@ def test_demo_never_left_without_a_voice(tmp_path: Path) -> None:
     sync = DemoSync(site, _speak, lambda: [], lambda: {"am_adam"})
     sync.run_once()
     assert [v[0] for v in _clip(tmp_path)["voice_list"]] == ["am_adam"]
+
+
+def test_fit_trims_silence_and_never_runs_past_its_slot() -> None:
+    from engine.demo_sync import SR, fit
+
+    sr = 24000
+    speech = np.sin(np.linspace(0, 4000, sr * 3)).astype(np.float32) * 0.3
+    padded = np.concatenate([np.zeros(sr), speech, np.zeros(sr)])  # 1 s silence either side
+    y, tempo = fit(padded, sr, 2.5)
+    assert len(y) <= int(2.5 * SR)  # 3 s of speech squeezed into a 2.5 s slot
+    assert 1.0 < tempo <= 1.6
+    y, _ = fit(np.concatenate([speech, speech, speech]), sr, 2.0)  # 9 s cannot fit even at 1.6×
+    assert len(y) <= int(2.0 * SR) and abs(float(y[-1])) < 1e-3  # cut at the slot, faded out
+
+
+def test_new_lines_are_spoken_in_every_voice_already_on_the_demo(tmp_path: Path) -> None:
+    site = _site(tmp_path)
+    wanted = [{"voice_id": "cu_rio", "name": "Rio", "tier": "pro", "enabled": True}]
+    spoken: list[tuple[str, str]] = []
+
+    def speak(text: str, voice: str, emotion: str) -> tuple[np.ndarray, int]:
+        spoken.append((text, voice))
+        return _speak(text, voice, emotion)
+
+    sync = DemoSync(site, speak, lambda: wanted)
+    assert sync.run_once() is True
+    cj = _clip(tmp_path)  # the clip is re-cut: a new line with no audio yet
+    cj["lines"].append({"id": "L3", "start": 3.2, "end": 3.9, "speaker": 2, "text": "Touchdown!",
+                        "emotion": "peak", "voices": {}})  # fmt: skip
+    (tmp_path / "clips" / "c1" / "clip.json").write_text(json.dumps(cj))
+    spoken.clear()
+    assert sync.run_once() is True
+    # only the new line is spoken
+    assert sorted(spoken) == [("Touchdown!", "am_adam"), ("Touchdown!", "cu_rio")]
+    assert set(_clip(tmp_path)["lines"][2]["voices"]) == {"am_adam", "cu_rio"}
+    assert sync.run_once() is False

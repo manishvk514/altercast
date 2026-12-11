@@ -629,6 +629,34 @@ def demo_settings_set(body: dict[str, Any]) -> dict[str, object]:
     return {"settings": write_settings(site, body), "url": _demo_url(site)}
 
 
+@app.get("/api/demo/clips/{cid}")
+def demo_clip_lines(cid: str) -> dict[str, Any]:
+    """Every line of one demo clip, to check speakers and words by ear (Studio only)."""
+    from engine.demo_sync import clip_lines
+
+    try:
+        return clip_lines(_demo_site(), cid)
+    except KeyError as e:
+        raise HTTPException(404, "unknown clip") from e
+
+
+@app.post("/api/demo/clips/{cid}")
+def demo_clip_lines_save(cid: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Save checked speakers / corrected words; lines with new words are spoken again."""
+    from engine.demo_sync import save_clip_lines
+
+    site = _demo_site()
+    try:
+        out = save_clip_lines(site, cid, list(body.get("lines") or []), body.get("speaker_names"))
+    except KeyError as e:
+        raise HTTPException(404, "unknown clip") from e
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, str(e)) from e
+    if manager.demo is not None and hasattr(manager.demo, "kick"):
+        manager.demo.kick()  # speak any re-worded lines now
+    return out
+
+
 def _demo_url(site: Any) -> str | None:
     rid = getattr(site, "repo_id", "")
     return f"https://{rid.replace('/', '-').lower()}.static.hf.space" if rid else None

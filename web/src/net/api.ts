@@ -145,6 +145,23 @@ export interface DemoPageState {
   url: string | null;
 }
 
+export interface DemoLine {
+  id: string;
+  start: number;
+  end: number;
+  speaker: number;
+  speaker_conf?: string | null;
+  checked?: boolean | null;
+  emotion?: string;
+  text: string;
+}
+export interface DemoClipLines {
+  id: string;
+  title: string;
+  speaker_names: Record<string, string>;
+  lines: DemoLine[];
+}
+
 export interface DemoSyncStatus {
   enabled: boolean;
   where: string | null;
@@ -243,6 +260,19 @@ export const api = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(s),
+      }),
+    ),
+  demoClip: async (cid: string): Promise<DemoClipLines> => json<DemoClipLines>(await apiFetch(`/api/demo/clips/${cid}`)),
+  saveDemoClip: async (
+    cid: string,
+    lines: Partial<DemoLine>[],
+    speaker_names?: Record<string, string>,
+  ): Promise<DemoClipLines> =>
+    json<DemoClipLines>(
+      await apiFetch(`/api/demo/clips/${cid}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines, speaker_names }),
       }),
     ),
   syncDemoPage: async (): Promise<DemoSyncStatus> =>
