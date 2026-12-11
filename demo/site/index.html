@@ -105,22 +105,23 @@ video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
 .note{color:var(--muted);font-size:13px;margin:10px 0 0}
 .credit{font-size:12px;color:var(--muted);padding:0 14px 12px}
 footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+.grid.solo{grid-template-columns:1fr}.credit.short{font-size:11px;opacity:.6}[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand"><img src="mark.svg" alt="">altercast</div>
-    <div class="pill"><span class="dot"></span><b>Recorded demo</b> · real broadcast, processed by the engine at live speed</div>
+    <div class="pill" id="badge"><span class="dot"></span><b>Recorded demo</b> · real broadcast, processed by the engine at live speed</div>
   </header>
 
-  <h1>Real commentary. <span>Your characters.</span></h1>
-  <p class="lede">Pick a clip. Altercast hears each line, works out which commentator said it and how excited they are, and speaks it again in the character voice you choose for that commentator — in time with the picture. Change voices while it plays.</p>
+  <h1 id="title">Real commentary. <span>Your characters.</span></h1>
+  <p class="lede" id="intro">Altercast hears every line of real commentary and speaks it again in the character voice you choose for each commentator — in time with the picture. Change voices while it plays.</p>
 
-  <div class="eyebrow" style="margin-bottom:6px">1 · Choose a clip</div>
-  <div class="clips" id="clips"></div>
+  <div id="clipsBox"><div class="eyebrow" style="margin-bottom:6px">Choose a clip</div>
+  <div class="clips" id="clips"></div></div>
 
-  <div class="grid">
+  <div class="grid" id="grid">
     <div class="panel">
       <div class="stage">
         <video id="v" playsinline muted preload="auto"></video>
@@ -139,18 +140,18 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
           <span class="time" id="time">0:00 / 0:00</span>
         </div>
         <div>
-          <div class="eyebrow" style="margin-bottom:6px">2 · Sound</div>
+          <div class="eyebrow" style="margin-bottom:6px">Sound</div>
           <div class="seg" role="group" aria-label="Sound">
             <button data-mode="orig" aria-pressed="false">Original commentary</button>
-            <button data-mode="over" aria-pressed="true">Character voices over original</button>
+            <button data-mode="over" aria-pressed="true">Character voices</button>
             <button data-mode="crowd" aria-pressed="false">Character voices + crowd only</button>
           </div>
         </div>
         <div>
-          <div class="eyebrow" style="margin-bottom:6px">3 · Voices — change any time, even mid-sentence</div>
+          <div class="eyebrow" style="margin-bottom:6px">Voices — change any time, even mid-sentence</div>
           <div class="voices" id="voices"></div>
         </div>
-        <div>
+        <div id="pipeBox">
           <div class="eyebrow" style="margin-bottom:6px">What the engine is doing on this line</div>
           <div class="pipe" id="pipe"></div>
         </div>
@@ -158,25 +159,25 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
       <div class="credit" id="credit"></div>
     </div>
 
-    <aside class="panel side">
+    <aside class="panel side" id="transcript">
       <div><h2>Who said what</h2><span class="note" style="margin:0">Every line the engine heard, with its speaker and mood. Click a line to jump to it.</span></div>
       <div class="list" id="list"></div>
     </aside>
   </div>
 
-  <section class="panel sec">
+  <section class="panel sec" id="statsBox">
     <h2>Measured on this clip</h2>
     <div class="stats" id="stats"></div>
     <p class="note" id="statnote"></p>
   </section>
 
-  <section class="panel sec">
+  <section class="panel sec" id="howBox">
     <h2>How it works</h2>
     <p class="note">① Speech-to-text turns each phrase into words as soon as the commentator pauses. ② A voice fingerprint decides Speaker 1 or Speaker 2 — found automatically, no setup. ③ Loudness, pitch and pace give the mood: calm, neutral, excited or peak. ④ The line is spoken again in that commentator's character voice, fitted to its moment. The viewer watches a few seconds behind live so the new voice lands with the picture; the original can stay underneath, or be replaced by the crowd only.</p>
     <p class="note">This page replays one real run of the engine on each clip, so it never waits for a server. The same engine runs live in the Altercast app and Chrome extension.</p>
   </section>
 
-  <footer><span>Altercast — Live Character Voice</span><a href="https://github.com/manishvk514/altercast" target="_blank" rel="noreferrer">GitHub</a></footer>
+  <footer id="footer"><span>Altercast — Live Character Voice</span></footer>
 </div>
 
 <script>
@@ -188,18 +189,24 @@ const SPK=()=>Array.from({length:C.speakers},(_,i)=>i+1);
 const $=id=>document.getElementById(id);
 const v=$("v");
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+// What the client sees: settings.json, written from the Voice Studio's Demo page controls.
+const SDEF={clips:{},modes:{orig:true,over:true,crowd:false},badge:false,intro:true,caption:true,caption_details:false,
+  transcript:false,pipeline:false,stats:false,how:false,footer:false,credit:"short",skip_speakers:{}};
+let S={...SDEF},LIST=[];
+const skip=()=>new Set(((S.skip_speakers||{})[C&&C.id]||[]).map(Number));
+const SPKV=()=>SPK().filter(k=>!skip().has(k));
 let ctx=null,C=null,mode="over",sel={...DEFAULT},bufs={},srcs=[],startAt=0,bgGain=null,clipBase="";
 
 function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();return ctx;}
 async function loadBuf(url){const r=await fetch(url);const ab=await r.arrayBuffer();return await ac().decodeAudioData(ab);}
 
 async function openClip(id){
-  stopAll();v.pause();$("big").hidden=false;$("loading").hidden=false;
+  stopAll();v.pause();$("big").hidden=false;$("loading").hidden=false;C=null;
   document.querySelectorAll(".clipcard").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json?t="+Date.now(),{cache:"no-store"})).json();
   const BY={"Play-by-play":"am_adam","Analyst":"am_michael","Referee":"bm_george"};VOICES=(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN).filter(x=>C.lines[0].voices[x[0]]);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
   sel={...DEFAULT};for(const [k,n] of Object.entries(C.speaker_names||{}))if(BY[n])sel[k]=BY[n];Object.assign(sel,C.default_voices||{});for(const k of SPK())if(!NAME[sel[k]])sel[k]=VOICES[(k-1)%VOICES.length][0];v.src=clipBase+"video.mp4";$("seek").max=C.duration;
-  $("credit").innerHTML=`Clip: <b>${C.title}</b> — ${C.credit}. Licence: ${C.license}. <a href="${C.source_url}" target="_blank" rel="noreferrer">Source</a>. ${C.note||""} Voices replaced by Altercast.`;
+  credit();
   buildVoices();buildList();stats();tick();
   bufs={};const jobs=[loadBuf(clipBase+"original.mp3").then(b=>bufs.original=b),loadBuf(clipBase+"crowd.mp3").then(b=>bufs.crowd=b)];
   for(const l of C.lines)for(const [vid,info] of Object.entries(l.voices))jobs.push(loadBuf(clipBase+info.file).then(b=>bufs[l.id+"|"+vid]=b));
@@ -217,6 +224,7 @@ function scheduleVoices(only){
   if(mode==="orig")return;
   for(const l of C.lines){
     if(only&&l.speaker!==only)continue;
+    if(skip().has(l.speaker))continue;
     const vid=sel[l.speaker],buf=bufs[l.id+"|"+vid];if(!buf)continue;
     if(l.start+buf.duration<=t)continue;
     const when=startAt+l.start;
@@ -231,8 +239,8 @@ function scheduleAll(){
   const base=mode==="orig"?1:mode==="over"?0.32:1;
   bgGain.gain.setValueAtTime(base,a.currentTime);
   if(mode==="over"){ // duck the original further while a character voice speaks
-    for(const l of C.lines){const d=bufs[l.id+"|"+sel[l.speaker]]?.duration||0;const s=startAt+l.start,e=s+d;
-      if(e<a.currentTime)continue;bgGain.gain.setTargetAtTime(0.16,Math.max(a.currentTime,s-0.05),0.06);bgGain.gain.setTargetAtTime(base,Math.max(a.currentTime,e),0.15);}
+    for(const l of C.lines){const own=skip().has(l.speaker);const d=own?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||0);const s=startAt+l.start,e=s+d;
+      if(e<a.currentTime)continue;bgGain.gain.setTargetAtTime(own?1:0.16,Math.max(a.currentTime,s-0.05),0.06);bgGain.gain.setTargetAtTime(base,Math.max(a.currentTime,e),0.15);}
   }
   if(bg)startNode(bg,a.currentTime,t,bgGain,{spk:0});
   scheduleVoices();
@@ -244,7 +252,7 @@ function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b
 function setVoice(k,vid){sel[k]=vid;buildVoices();if(!v.paused){if(mode==="over")scheduleAll();else{stopSpeaker(k);scheduleVoices(k);}}lastCur=-2;tick();}
 
 function buildVoices(){
-  $("voices").innerHTML=SPK().map(k=>`<div class="vbox" id="vb${k}"><div class="lab"><b class="who k${k}">${SN(k)} speaks as</b><span class="talk">● speaking</span></div><div class="opts">${
+  $("voices").innerHTML=SPKV().map(k=>`<div class="vbox" id="vb${k}"><div class="lab"><b class="who k${k}">${SN(k)} speaks as</b><span class="talk">● speaking</span></div><div class="opts">${
     VOICES.map(([id,n,d])=>`<button data-k="${k}" data-v="${id}" aria-pressed="${sel[k]===id}">${n}<small>${d}</small></button>`).join("")}</div></div>`).join("");
   $("voices").querySelectorAll("button").forEach(b=>b.onclick=()=>setVoice(+b.dataset.k,b.dataset.v));
 }
@@ -275,8 +283,10 @@ function tick(){
   if(cur!==lastCur){lastCur=cur;pipe(cur>=0?C.lines[cur]:null);
     if(cur>=0){const el=$("ln"+cur),L=$("list");if(el.offsetTop<L.scrollTop||el.offsetTop+el.offsetHeight>L.scrollTop+L.clientHeight)L.scrollTo({top:el.offsetTop-8,behavior:"smooth"});}}
   if(cur>=0){const l=C.lines[cur];$("cap").style.opacity=1;
-    $("capWho").className="chip k"+l.speaker;$("capWho").textContent=mode==="orig"?`${SN(l.speaker)} · original`:`${SN(l.speaker)} → ${NAME[sel[l.speaker]]}`;
-    $("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;}
+    const own=mode==="orig"||skip().has(l.speaker);
+    $("capWho").className="chip k"+l.speaker;$("capWho").textContent=S.caption_details?(own?`${SN(l.speaker)} · original`:`${SN(l.speaker)} → ${NAME[sel[l.speaker]]}`):(own?SN(l.speaker):`${SN(l.speaker)} · ${NAME[sel[l.speaker]]}`);
+    $("capMood").hidden=!S.caption_details;$("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;
+    if(!S.caption)$("cap").style.opacity=0;}
   else $("cap").style.opacity=0;
   $("live").innerHTML=`<span class="chip">${mode==="orig"?"ORIGINAL":"ALTERCAST"}</span>`;
 }
@@ -297,11 +307,40 @@ $("big").onclick=play;$("play").onclick=toggle;
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["BUTTON","INPUT"].includes(e.target.tagName)){e.preventDefault();toggle();}});
 setInterval(()=>{if(!C||v.paused)return;tick();if(ctx&&Math.abs((ctx.currentTime-startAt)-v.currentTime)>0.15)scheduleAll();},150);
-fetch("clips.json").then(r=>r.json()).then(list=>{
-  $("clips").innerHTML=list.map(c=>`<button class="clipcard" data-id="${c.id}" aria-pressed="false"><img src="clips/${c.id}/poster.jpg" alt=""><span><b>${c.title}</b><small>${c.sport} · ${Math.round(c.duration)} s</small></span></button>`).join("");
+function credit(){
+  if(!C)return;const el=$("credit");el.classList.toggle("short",S.credit!=="full");
+  el.innerHTML=S.credit==="full"?`Clip: <b>${C.title}</b> — ${C.credit}. Licence: ${C.license}. <a href="${C.source_url}" target="_blank" rel="noreferrer">Source</a>. ${C.note||""} Voices replaced by Altercast.`
+    :`Footage: ${C.credit.split(" (")[0].split(",")[0]}, via Wikimedia Commons (<a href="${C.source_url}" target="_blank" rel="noreferrer">${C.license}</a>).`;
+}
+const visible=()=>LIST.filter(c=>S.clips[c.id]!==false);
+function renderClips(){
+  const vis=visible();$("clipsBox").hidden=vis.length<2;
+  $("clips").innerHTML=vis.map(c=>`<button class="clipcard" data-id="${c.id}" aria-pressed="${C&&C.id===c.id}"><img src="clips/${c.id}/poster.jpg" alt=""><span><b>${c.title}</b><small>${c.sport} · ${Math.round(c.duration)} s</small></span></button>`).join("");
   $("clips").querySelectorAll(".clipcard").forEach(b=>b.onclick=()=>openClip(b.dataset.id));
-  const want=new URLSearchParams(location.search).get("clip");openClip(list.find(c=>c.id===want)?.id||list[0].id);
+}
+function applySettings(){
+  const on=(id,x)=>{const e=$(id);if(e)e.hidden=!x;};
+  on("badge",S.badge);on("intro",S.intro);on("pipeBox",S.pipeline);on("transcript",S.transcript);on("statsBox",S.stats);on("howBox",S.how);on("footer",S.footer);
+  $("grid").classList.toggle("solo",!S.transcript);
+  const modes=Object.keys(SDEF.modes).filter(m=>(S.modes||SDEF.modes)[m]!==false);
+  document.querySelectorAll("[data-mode]").forEach(b=>b.hidden=!modes.includes(b.dataset.mode));
+  document.querySelector(".seg").parentElement.hidden=modes.length<2;
+  if(modes.length&&!modes.includes(mode))setMode(modes.includes("over")?"over":modes[0]);
+  renderClips();credit();
+  if(C){const vis=visible();if(vis.length&&!vis.some(c=>c.id===C.id)){openClip(vis[0].id);return;}
+    buildVoices();lastCur=-2;tick();if(!v.paused)scheduleAll();}
+}
+async function loadSettings(){
+  try{const r=await fetch("settings.json?t="+Date.now(),{cache:"no-store"});
+    const N=r.ok?{...SDEF,...(await r.json())}:{...SDEF};
+    if(JSON.stringify(N)!==JSON.stringify(S)){S=N;applySettings();}}catch(e){}
+}
+Promise.all([fetch("clips.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()),loadSettings()]).then(([list])=>{
+  LIST=list;applySettings();const vis=visible().length?visible():list;
+  const want=new URLSearchParams(location.search).get("clip");openClip(vis.find(c=>c.id===want)?.id||vis[0].id);
 });
+setInterval(loadSettings,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadSettings();});
 
 // Voices follow the Voice Studio live: shown/hidden/new voices appear here without a reload.
 async function refreshVoices(){

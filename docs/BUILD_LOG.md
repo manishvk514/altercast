@@ -783,3 +783,26 @@ hosted engine as default.
   demo pickers with audio kept, and the demo never emptied (`tests/test_demo_sync.py`); session defaults skip
   hidden voices (`tests/unit/test_session_default_voices.py`). The demo page's live refresh was checked in
   Chromium: hiding Hype Host removed it from the pickers without a reload, and Speaker 1 moved to Coach.
+
+## 2026-12-11 — Client view of the demo page + demo page controls in the Voice Studio
+- The demo page reads `settings.json` from the demo Space and re-reads it every 15 s, so open pages change without
+  a reload. The settings choose which clips show, which sound options are offered, which page parts show
+  (description, captions, caption details, badge, who-said-what list, engine steps, measured numbers, how it works,
+  footer), and the length of the footage credit. They also choose per clip which speakers keep their original voice.
+  An original-voice speaker plays the original commentary at full level during their lines and gets no voice card.
+- Client defaults: FOX clip only; Referee (stadium announcer, speaker 2) kept in the original voice; sound options
+  "Original commentary" and "Character voices"; only the title, description, captions, voice cards and a one-line
+  footage credit. The footage is CC BY 3.0, which requires the credit line.
+- Voice Studio → **Demo page** (`web/src/routes/DemoControl.tsx`) switches each of these. Changes save by
+  themselves 0.6 s after the last click (`GET/POST /api/demo/settings`, Studio only: 403 in the public app, 409
+  when demo sync is off). Values are cleaned server-side (`engine/demo_sync.clean_settings`): unknown keys are
+  dropped, at least one sound option always stays on, and the credit can be short or full but never removed.
+- Tests: `tests/test_demo_settings.py` (defaults, round trip, cleaning, speaker overview, API roles). The control
+  page was checked in Chromium against stubbed API responses: one switch click saved `transcript: true`.
+  The client view was checked against the real clip files: 2 voice cards, 2 sound options, captions correct at
+  3/12/24 s.
+- Accuracy seen on the two real clips (read from their `clip.json`, not a scored test):
+  - FOX: three speakers found (analyst, stadium referee, play-by-play). Two lines mix two people.
+  - Lacrosse: almost every line went to one speaker.
+  - Emotion: the touchdown line is labelled calm, and the lacrosse goal neutral.
+  - The lacrosse clip is hidden by default until it is re-run with speaker enrollment.

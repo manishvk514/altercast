@@ -119,6 +119,32 @@ export interface BuiltinVoice {
 }
 
 /** The recorded demo page follows the library (Voice Studio only; engine/demo_sync.py). */
+export interface DemoPageSettings {
+  clips: Record<string, boolean>;
+  modes: { orig: boolean; over: boolean; crowd: boolean };
+  badge: boolean;
+  intro: boolean;
+  caption: boolean;
+  caption_details: boolean;
+  transcript: boolean;
+  pipeline: boolean;
+  stats: boolean;
+  how: boolean;
+  footer: boolean;
+  credit: "short" | "full";
+  skip_speakers: Record<string, number[]>;
+}
+export interface DemoPageClip {
+  id: string;
+  title: string;
+  speakers: { n: number; name: string; lines: number }[];
+}
+export interface DemoPageState {
+  settings: DemoPageSettings;
+  clips?: DemoPageClip[];
+  url: string | null;
+}
+
 export interface DemoSyncStatus {
   enabled: boolean;
   where: string | null;
@@ -210,6 +236,15 @@ export const api = {
     ),
   syncVoiceLibrary: async (): Promise<{ changed: boolean }> =>
     json(await apiFetch("/api/voices/library/sync", { method: "POST" })),
+  demoPage: async (): Promise<DemoPageState> => json<DemoPageState>(await apiFetch("/api/demo/settings")),
+  saveDemoPage: async (s: DemoPageSettings): Promise<DemoPageState> =>
+    json<DemoPageState>(
+      await apiFetch("/api/demo/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s),
+      }),
+    ),
   syncDemoPage: async (): Promise<DemoSyncStatus> =>
     json(await apiFetch("/api/voices/library/demo-sync", { method: "POST" })),
   deleteVoice: async (voiceId: string): Promise<void> => {

@@ -10,6 +10,7 @@ import { Player } from "./routes/Player";
 import { Report } from "./routes/Report";
 import { VoiceLab } from "./routes/VoiceLab";
 import { VoiceLibrary } from "./routes/VoiceLibrary";
+import { DemoControl } from "./routes/DemoControl";
 import { Dot } from "./ui/kit";
 
 function EnginePills() {
@@ -83,6 +84,7 @@ export function App() {
               <>
                 <NavLink to="/library" className={tab}>Voice Library</NavLink>
                 <NavLink to="/voices" className={tab}>Clone a voice</NavLink>
+                <NavLink to="/demo" className={tab}>Demo page</NavLink>
               </>
             ) : (
               <>
@@ -104,6 +106,7 @@ export function App() {
       <Routes>
         <Route path="/" element={role === "studio" ? <Navigate to="/library" replace /> : <Home />} />
         <Route path="/library" element={<VoiceLibrary />} />
+        <Route path="/demo" element={<DemoControl />} />
         <Route path="/voices" element={<VoiceLab />} />
         <Route path="/live" element={<LiveCapture />} />
         <Route path="/lab" element={<QualityLab />} />

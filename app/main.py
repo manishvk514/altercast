@@ -603,13 +603,45 @@ def voice_library_demo_sync() -> dict[str, object]:
     return manager.demo.status()  # type: ignore[no-any-return]
 
 
+def _demo_site() -> Any:
+    _voices_editable()
+    if manager.demo is None or manager.demo.site is None:
+        raise HTTPException(409, "the demo page is controlled from the Voice Studio")
+    return manager.demo.site
+
+
+@app.get("/api/demo/settings")
+def demo_settings() -> dict[str, object]:
+    """What the client sees on the recorded demo page, plus each clip's speakers (Studio only)."""
+    from engine.demo_sync import clips_overview, read_settings
+
+    site = _demo_site()
+    return {"settings": read_settings(site), "clips": clips_overview(site),
+            "url": _demo_url(site)}  # fmt: skip
+
+
+@app.post("/api/demo/settings")
+def demo_settings_set(body: dict[str, Any]) -> dict[str, object]:
+    """Save the demo page settings; open pages pick them up within 15 s."""
+    from engine.demo_sync import write_settings
+
+    site = _demo_site()
+    return {"settings": write_settings(site, body), "url": _demo_url(site)}
+
+
+def _demo_url(site: Any) -> str | None:
+    rid = getattr(site, "repo_id", "")
+    return f"https://{rid.replace('/', '-').lower()}.static.hf.space" if rid else None
+
+
 @app.post("/api/voices/library/{voice_id}")
 def voice_library_set(voice_id: str, body: VoiceSettingsIn) -> dict[str, object]:
     """Keep a voice in the app (enabled) or hide it. Owner only (Voice Studio / local)."""
     _voices_editable()
     try:
         if not voice_id.startswith("cu_"):  # a built-in voice
-            return manager.library.set_builtin(voice_id, body.enabled)
+            out: dict[str, object] = manager.library.set_builtin(voice_id, body.enabled)
+            return out
         meta = manager.library.set_enabled(voice_id, body.enabled)
     except (KeyError, FileNotFoundError) as e:
         raise HTTPException(404, "unknown voice") from e

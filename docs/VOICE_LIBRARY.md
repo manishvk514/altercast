@@ -73,6 +73,11 @@ time. The Voice Studio keeps it in step with the library (`engine/demo_sync.py`)
   The Studio's `HF_TOKEN` must be able to write to the demo Space (a write token on the same
   account can).
 
+## What the client sees on the demo page
+The Voice Studio's **Demo page** tab switches every part of the recorded demo page: clips, sound options, page
+parts, credit length, and which speakers keep their original voice. It saves `settings.json` on the demo Space,
+and open pages pick it up within 15 s. See `engine/demo_sync.py` (`DEFAULT_SETTINGS`) for every key.
+
 ## For later (website / other hosting)
 The library is behind a small interface (`engine/voice_library.py`): today a Hugging Face dataset;
 `LCV_VOICE_LIBRARY=dir:/path` uses any folder or persistent disk instead. Any future host just

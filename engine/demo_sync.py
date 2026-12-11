@@ -283,3 +283,82 @@ class DemoSync:
             p.unlink()
         tmp.rmdir()
         return True
+
+
+# ---------------------------------------------------------------- what the client sees
+# settings.json on the demo Space; the page re-reads it every 15 s (demo/site/index.html).
+DEFAULT_SETTINGS: dict[str, Any] = {
+    "clips": {},  # clip id -> shown (missing = shown)
+    "modes": {"orig": True, "over": True, "crowd": False},  # sound options offered
+    "badge": False,  # "Recorded demo · processed at live speed" pill
+    "intro": True,  # one-line description under the title
+    "caption": True,  # caption on the video: who is speaking + the words
+    "caption_details": False,  # mood and original→character chips in the caption
+    "transcript": False,  # "Who said what" list
+    "pipeline": False,  # "What the engine is doing on this line"
+    "stats": False,  # "Measured on this clip"
+    "how": False,  # "How it works"
+    "footer": False,  # footer line
+    "credit": "short",  # footage credit: "short" (required by the licence) or "full"
+    "skip_speakers": {},  # clip id -> speaker numbers kept in their own voice (e.g. announcer)
+}
+_BOOL = ("badge", "intro", "caption", "caption_details", "transcript", "pipeline", "stats", "how",
+         "footer")  # fmt: skip
+
+
+def clean_settings(raw: dict[str, Any]) -> dict[str, Any]:
+    """Merge onto the defaults and keep only known keys with the right types."""
+    out: dict[str, Any] = json.loads(json.dumps(DEFAULT_SETTINGS))
+    for k in _BOOL:
+        if k in raw:
+            out[k] = bool(raw[k])
+    if raw.get("credit") in ("short", "full"):
+        out["credit"] = raw["credit"]
+    if isinstance(raw.get("clips"), dict):
+        out["clips"] = {str(c): bool(v) for c, v in raw["clips"].items()}
+    if isinstance(raw.get("modes"), dict):
+        out["modes"] = {m: bool(raw["modes"].get(m, out["modes"][m])) for m in out["modes"]}
+        if not any(out["modes"].values()):
+            out["modes"]["over"] = True  # always at least one way to listen
+    if isinstance(raw.get("skip_speakers"), dict):
+        out["skip_speakers"] = {
+            str(c): sorted({int(n) for n in v})
+            for c, v in raw["skip_speakers"].items()
+            if isinstance(v, list)
+        }
+    return out
+
+
+def read_settings(site: Site) -> dict[str, Any]:
+    raw = site.read("settings.json")
+    try:
+        return clean_settings(json.loads(raw) if raw else {})
+    except ValueError:
+        return clean_settings({})
+
+
+def write_settings(site: Site, raw: dict[str, Any]) -> dict[str, Any]:
+    s = clean_settings(raw)
+    tmp = Path(tempfile.mkdtemp(prefix="demo_settings_")) / "settings.json"
+    tmp.write_text(json.dumps(s, indent=1))
+    site.commit({"settings.json": tmp}, [], "Voice Studio: demo page settings")
+    tmp.unlink()
+    tmp.parent.rmdir()
+    return s
+
+
+def clips_overview(site: Site) -> list[dict[str, Any]]:
+    """Each demo clip with its speakers (number, name, lines) for the control page."""
+    out = []
+    for c in json.loads(site.read("clips.json") or b"[]"):
+        raw = site.read(f"clips/{c['id']}/clip.json")
+        if raw is None:
+            continue
+        cj = json.loads(raw)
+        names = cj.get("speaker_names") or {}
+        spk = sorted({ln.get("speaker", 1) for ln in cj["lines"]})
+        out.append({"id": c["id"], "title": c.get("title") or cj.get("title") or c["id"],
+                    "speakers": [{"n": n, "name": names.get(str(n)) or f"Speaker {n}",
+                                  "lines": sum(ln.get("speaker", 1) == n for ln in cj["lines"])}
+                                 for n in spk]})  # fmt: skip
+    return out
