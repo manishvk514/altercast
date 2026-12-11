@@ -86,7 +86,7 @@ export function DemoControl() {
               onClick={() => change({ ...s, clips: { ...s.clips, [c.id]: !shown(c.id) } })} />
             {shown(c.id) && (
               <div className="ml-1 space-y-2 border-l border-white/[0.07] pl-4">
-                <div className="text-xs text-muted">Speakers (an original-voice speaker gets no voice card)</div>
+                <div className="text-xs text-muted">Speakers — re-voiced speakers are shown to the client as Speaker 1, Speaker 2 … (an original-voice speaker gets no voice card)</div>
                 {c.speakers.map((sp) => (
                   <Toggle key={sp.n} small onText="Character voice" offText="Original voice" label={sp.name} hint={`${sp.lines} line${sp.lines === 1 ? "" : "s"}`} on={!skipped(c.id, sp.n)}
                     onClick={() => {
@@ -100,6 +100,8 @@ export function DemoControl() {
           </div>
         ))}
       </Section>
+
+      <p className="text-sm text-muted">Which voices appear is set in the <b className="text-ink">Voice Library</b> tab (In app / Hidden) — that one switch covers the app and this page.</p>
 
       <Section title="Sound options offered">
         {MODES.map((m) => {

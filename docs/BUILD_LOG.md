@@ -806,3 +806,16 @@ hosted engine as default.
   - Lacrosse: almost every line went to one speaker.
   - Emotion: the touchdown line is labelled calm, and the lacrosse goal neutral.
   - The lacrosse clip is hidden by default until it is re-run with speaker enrollment.
+
+## 2026-12-11 — Demo page: previous layout back, speakers numbered
+- At the owner's request, the default view is the previous page again: clip picker with both clips, the "Who said
+  what" list beside the video that follows playback, the engine-steps panel, the measured numbers and the badge.
+  Only these are removed: "How it works", the GitHub footer and the crowd-only sound option. The footage credit is
+  now one short line; CC BY 3.0 requires it, so it stays.
+- Re-voiced speakers are shown as "Speaker 1 · Analyst", "Speaker 2 · Play-by-play" (numbered in order). A speaker
+  kept in the original voice is shown as e.g. "Referee (original voice)"; on FOX that is the stadium announcer.
+- Voices on the demo are controlled only in the Voice Library. The owner hid the 4 built-in voices and Atlas Kerr
+  there at 18:58, and the demo updated at 18:58:23. A demo-only voice switch was built and then removed, so there
+  is one place to control voices.
+- Checked in Chromium with the live clip data. FOX: 2 voice cards (Speaker 1 · Analyst, Speaker 2 · Play-by-play);
+  5 voices each; captions at 3/12/24 s correct; no "undefined" labels. Lacrosse: 2 cards, 20 lines.

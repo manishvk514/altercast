@@ -290,13 +290,13 @@ class DemoSync:
 DEFAULT_SETTINGS: dict[str, Any] = {
     "clips": {},  # clip id -> shown (missing = shown)
     "modes": {"orig": True, "over": True, "crowd": False},  # sound options offered
-    "badge": False,  # "Recorded demo · processed at live speed" pill
+    "badge": True,  # "Recorded demo · processed at live speed" pill
     "intro": True,  # one-line description under the title
     "caption": True,  # caption on the video: who is speaking + the words
-    "caption_details": False,  # mood and original→character chips in the caption
-    "transcript": False,  # "Who said what" list
-    "pipeline": False,  # "What the engine is doing on this line"
-    "stats": False,  # "Measured on this clip"
+    "caption_details": True,  # mood and original→character chips in the caption
+    "transcript": True,  # "Who said what" list beside the video, follows playback
+    "pipeline": True,  # "What the engine is doing on this line"
+    "stats": True,  # "Measured on this clip"
     "how": False,  # "How it works"
     "footer": False,  # footer line
     "credit": "short",  # footage credit: "short" (required by the licence) or "full"
@@ -357,8 +357,14 @@ def clips_overview(site: Site) -> list[dict[str, Any]]:
         cj = json.loads(raw)
         names = cj.get("speaker_names") or {}
         spk = sorted({ln.get("speaker", 1) for ln in cj["lines"]})
-        out.append({"id": c["id"], "title": c.get("title") or cj.get("title") or c["id"],
-                    "speakers": [{"n": n, "name": names.get(str(n)) or f"Speaker {n}",
-                                  "lines": sum(ln.get("speaker", 1) == n for ln in cj["lines"])}
-                                 for n in spk]})  # fmt: skip
+        speakers = [
+            {"n": n, "name": names.get(str(n)) or f"Speaker {n}",
+             "lines": sum(ln.get("speaker", 1) == n for ln in cj["lines"])}
+            for n in spk
+        ]  # fmt: skip
+        out.append({
+            "id": c["id"],
+            "title": c.get("title") or cj.get("title") or c["id"],
+            "speakers": speakers,
+        })  # fmt: skip
     return out

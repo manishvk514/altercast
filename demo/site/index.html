@@ -116,7 +116,7 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
   </header>
 
   <h1 id="title">Real commentary. <span>Your characters.</span></h1>
-  <p class="lede" id="intro">Altercast hears every line of real commentary and speaks it again in the character voice you choose for each commentator — in time with the picture. Change voices while it plays.</p>
+  <p class="lede" id="intro">Pick a clip. Altercast hears each line, works out which commentator said it and how excited they are, and speaks it again in the character voice you choose for that commentator — in time with the picture. Change voices while it plays.</p>
 
   <div id="clipsBox"><div class="eyebrow" style="margin-bottom:6px">Choose a clip</div>
   <div class="clips" id="clips"></div></div>
@@ -184,14 +184,18 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
 const BUILTIN=[["am_adam","Hype Host","energetic"],["bm_george","The Veteran","warm, measured"],["am_michael","Coach","steady analyst"],["af_bella","Spark","bright, playful"]];
 let VOICES=BUILTIN,NAME={};
 const DEFAULT={1:"am_adam",2:"af_bella",3:"bm_george"};
-const SN=k=>(C.speaker_names&&C.speaker_names[k])||`Speaker ${k}`;
+const ROLE=k=>(C.speaker_names&&C.speaker_names[k])||"";
+const SN=k=>{if(skip().has(k))return `${ROLE(k)||"Speaker"} (original voice)`;const r=ROLE(k);return `Speaker ${SPKV().indexOf(k)+1}`+(r?` · ${r}`:"");};
+// voices offered on this page = the clip's voice list (kept in step with the Voice Library by the Studio)
+function pickVoices(list,ready){return (list||[]).filter(x=>C.lines[0].voices[x[0]]&&(!ready||ready(x[0])));}
+function fixSel(){let moved=false;SPKV().forEach((k,i)=>{if(!NAME[sel[k]]){sel[k]=VOICES[i%VOICES.length][0];moved=true;}});return moved;}
 const SPK=()=>Array.from({length:C.speakers},(_,i)=>i+1);
 const $=id=>document.getElementById(id);
 const v=$("v");
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
 // What the client sees: settings.json, written from the Voice Studio's Demo page controls.
-const SDEF={clips:{},modes:{orig:true,over:true,crowd:false},badge:false,intro:true,caption:true,caption_details:false,
-  transcript:false,pipeline:false,stats:false,how:false,footer:false,credit:"short",skip_speakers:{}};
+const SDEF={clips:{},modes:{orig:true,over:true,crowd:false},badge:true,intro:true,caption:true,caption_details:true,
+  transcript:true,pipeline:true,stats:true,how:false,footer:false,credit:"short",skip_speakers:{}};
 let S={...SDEF},LIST=[];
 const skip=()=>new Set(((S.skip_speakers||{})[C&&C.id]||[]).map(Number));
 const SPKV=()=>SPK().filter(k=>!skip().has(k));
@@ -204,8 +208,8 @@ async function openClip(id){
   stopAll();v.pause();$("big").hidden=false;$("loading").hidden=false;C=null;
   document.querySelectorAll(".clipcard").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json?t="+Date.now(),{cache:"no-store"})).json();
-  const BY={"Play-by-play":"am_adam","Analyst":"am_michael","Referee":"bm_george"};VOICES=(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN).filter(x=>C.lines[0].voices[x[0]]);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
-  sel={...DEFAULT};for(const [k,n] of Object.entries(C.speaker_names||{}))if(BY[n])sel[k]=BY[n];Object.assign(sel,C.default_voices||{});for(const k of SPK())if(!NAME[sel[k]])sel[k]=VOICES[(k-1)%VOICES.length][0];v.src=clipBase+"video.mp4";$("seek").max=C.duration;
+  const BY={"Play-by-play":"am_adam","Analyst":"am_michael","Referee":"bm_george"};VOICES=pickVoices(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
+  sel={...DEFAULT};for(const [k,n] of Object.entries(C.speaker_names||{}))if(BY[n])sel[k]=BY[n];Object.assign(sel,C.default_voices||{});fixSel();v.src=clipBase+"video.mp4";$("seek").max=C.duration;
   credit();
   buildVoices();buildList();stats();tick();
   bufs={};const jobs=[loadBuf(clipBase+"original.mp3").then(b=>bufs.original=b),loadBuf(clipBase+"crowd.mp3").then(b=>bufs.crowd=b)];
@@ -260,14 +264,14 @@ function buildList(){
   $("list").innerHTML=C.lines.map((l,i)=>`<div class="ln" id="ln${i}" data-t="${l.start}">
     <div class="top"><span class="who k${l.speaker}">${SN(l.speaker)}</span><span class="tm">${fmt(l.start)}–${fmt(l.end)}</span></div>
     <div class="t">${l.text}</div>
-    <div class="tags"><span class="tag ${l.emotion}">${l.emotion}</span><span class="tag" data-voice="${l.speaker}">voiced as ${NAME[sel[l.speaker]]}</span>${l.stages.text!=null?`<span class="tag">words in ${l.stages.text.toFixed(1)} s</span>`:""}</div></div>`).join("");
+    <div class="tags"><span class="tag ${l.emotion}">${l.emotion}</span><span class="tag" data-voice="${l.speaker}">${skip().has(l.speaker)?"original voice":"voiced as "+NAME[sel[l.speaker]]}</span>${l.stages.text!=null?`<span class="tag">words in ${l.stages.text.toFixed(1)} s</span>`:""}</div></div>`).join("");
   $("list").querySelectorAll(".ln").forEach(el=>el.onclick=()=>{v.currentTime=+el.dataset.t;if(!v.paused)scheduleAll();else play();});
 }
 function pipe(l){
   const s=l?l.stages:{};const x=(k)=>s[k]!=null?`+${s[k].toFixed(2)} s`:"";
   const cells=l?[["Heard","line ends "+fmt(l.end),"segmented"],["Words",`“${l.text.split(" ").slice(0,4).join(" ")}…”`,x("text")],
     ["Who",SN(l.speaker),x("speaker")],["Mood",l.emotion+(l.arousal>0.6?" ↑":""),x("emotion")],
-    ["New voice",mode==="orig"?"(original playing)":NAME[sel[l.speaker]],x("voice")]]
+    ["New voice",mode==="orig"?"(original playing)":skip().has(l.speaker)?"(kept original)":NAME[sel[l.speaker]],x("voice")]]
     :[["Heard","—",""],["Words","—",""],["Who","—",""],["Mood","—",""],["New voice","—",""]];
   $("pipe").innerHTML=cells.map(([h,b,e])=>`<div class="st ${l?"on":""}"><div class="eyebrow">${h}</div><b>${b}</b><em>${e}</em></div>`).join("");
 }
@@ -278,14 +282,13 @@ function tick(){
   C.lines.forEach((l,i)=>{const d=mode==="orig"?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||l.end-l.start);
     const end=l.start+Math.max(d,0.6);if(t>=l.start&&t<end)cur=i;
     const el=$("ln"+i);el.classList.toggle("now",i===cur);el.classList.toggle("done",t>=end&&i!==cur);
-    el.querySelector("[data-voice]").textContent=mode==="orig"?"original voice":"voiced as "+NAME[sel[l.speaker]];});
+    el.querySelector("[data-voice]").textContent=mode==="orig"||skip().has(l.speaker)?"original voice":"voiced as "+NAME[sel[l.speaker]];});
   SPK().forEach(k=>$("vb"+k)?.classList.toggle("speaking",cur>=0&&C.lines[cur].speaker===k&&mode!=="orig"));
   if(cur!==lastCur){lastCur=cur;pipe(cur>=0?C.lines[cur]:null);
     if(cur>=0){const el=$("ln"+cur),L=$("list");if(el.offsetTop<L.scrollTop||el.offsetTop+el.offsetHeight>L.scrollTop+L.clientHeight)L.scrollTo({top:el.offsetTop-8,behavior:"smooth"});}}
   if(cur>=0){const l=C.lines[cur];$("cap").style.opacity=1;
     const own=mode==="orig"||skip().has(l.speaker);
-    $("capWho").className="chip k"+l.speaker;$("capWho").textContent=S.caption_details?(own?`${SN(l.speaker)} · original`:`${SN(l.speaker)} → ${NAME[sel[l.speaker]]}`):(own?SN(l.speaker):`${SN(l.speaker)} · ${NAME[sel[l.speaker]]}`);
-    $("capMood").hidden=!S.caption_details;$("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;
+    $("capWho").className="chip k"+l.speaker;$("capWho").textContent=own?(mode==="orig"&&!skip().has(l.speaker)?`${SN(l.speaker)} · original`:SN(l.speaker)):(S.caption_details?`${SN(l.speaker)} → ${NAME[sel[l.speaker]]}`:`${SN(l.speaker)} · ${NAME[sel[l.speaker]]}`);$("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;
     if(!S.caption)$("cap").style.opacity=0;}
   else $("cap").style.opacity=0;
   $("live").innerHTML=`<span class="chip">${mode==="orig"?"ORIGINAL":"ALTERCAST"}</span>`;
@@ -328,7 +331,7 @@ function applySettings(){
   if(modes.length&&!modes.includes(mode))setMode(modes.includes("over")?"over":modes[0]);
   renderClips();credit();
   if(C){const vis=visible();if(vis.length&&!vis.some(c=>c.id===C.id)){openClip(vis[0].id);return;}
-    buildVoices();lastCur=-2;tick();if(!v.paused)scheduleAll();}
+    fixSel();buildVoices();buildList();lastCur=-2;tick();if(!v.paused)scheduleAll();}
 }
 async function loadSettings(){
   try{const r=await fetch("settings.json?t="+Date.now(),{cache:"no-store"});
@@ -355,10 +358,10 @@ async function refreshVoices(){
       if(!bufs[l.id+"|"+vid])jobs.push(loadBuf(base+info.file).then(b=>bufs[l.id+"|"+vid]=b).catch(()=>{}));
     await Promise.all(jobs);
     if(base!==clipBase)return;
-    C=N;VOICES=(C.voice_list||[]).filter(x=>C.lines[0].voices[x[0]]&&bufs[C.lines[0].id+"|"+x[0]]);
+    C=N;VOICES=pickVoices(C.voice_list,id=>bufs[C.lines[0].id+"|"+id]);
     if(!VOICES.length)return;
     NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
-    let moved=false;for(const k of SPK())if(!NAME[sel[k]]){sel[k]=VOICES[(k-1)%VOICES.length][0];moved=true;}
+    const moved=fixSel();
     buildVoices();buildList();lastCur=-2;tick();
     if(moved&&!v.paused)scheduleAll();
   }catch(e){}
