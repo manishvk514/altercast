@@ -847,3 +847,19 @@ hosted engine as default.
   - Play each line's original audio, set S1/S2, and fix words.
   - A speaker change needs no new audio. Changed words drop that line's audio and the Studio re-speaks it.
   - Endpoints: `GET/POST /api/demo/clips/{id}`. Tested in `tests/test_demo_settings.py`.
+- Clips replaced on the demo:
+  - **Lacrosse** (`nll-lacrosse-2`): the same 76 s, 22 rechecked lines, 2 speakers (Play-by-play 10 lines, Analyst 12).
+  - **Football** (`fox-cfb-2`): only 37.6–70.0 s of the old clip, 32.4 s and 9 lines, two commentators. The full
+    clip has a stadium announcer twice ("…sideline warning…" and "…is a touchdown. Previous play is now under replay
+    review", which the live run missed), so it had 3 voices. A longer two-commentator stretch needs the full source
+    video, but Wikimedia refused every download from this server (HTTP 429, 8 tries over about 15 minutes).
+- "Character voices" now plays the crowd with the commentators removed (Demucs), lowered while a character speaks.
+  The original is used only if a speaker is kept in their own voice. Whisper large-v3 hears 0 words in either clip's
+  crowd track, against 79 / 201 words in the originals.
+- Checks, run on the published files:
+  - Every voice file is no longer than its slot.
+  - Voice files transcribed back with Whisper: lacrosse 110 files, average difference 2.4% (only number formats and
+    "a/the"). Football 40 files, 2.2%; one too-short line lost words, so it was merged with the speaker's next sentence
+    and re-spoken.
+  - Page playback with start/stop times recorded in Chromium: 0 overlaps from the start, and 0 after switching both
+    speakers' voices at 3/9/14/20/26 s, on both clips.
