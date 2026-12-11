@@ -23,6 +23,7 @@ was saved to the library — used to tell "deleted in the Studio" from "never up
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -168,6 +169,7 @@ class VoiceLibrary:
         self.last_sync: float | None = None
         self.error: str | None = None
         self.rescued: list[str] = []
+        self.on_change: list[Any] = []  # called after every owner change (e.g. demo page sync)
         self._lock = threading.Lock()
 
     @property
@@ -250,6 +252,11 @@ class VoiceLibrary:
         return changed
 
     # ---- owner actions (Studio / local)
+    def _changed(self) -> None:
+        for fn in self.on_change:
+            with contextlib.suppress(Exception):  # a listener must never break an owner action
+                fn()
+
     def publish(self, voice_id: str) -> None:
         """Save a new or rebuilt voice to the library (no-op without a library)."""
         slug = _slug(voice_id)
@@ -261,6 +268,7 @@ class VoiceLibrary:
             with self._lock:
                 self.backend.upload_voice(slug, self.dir / slug)
                 self.head = self.backend.head()
+        self._changed()
 
     def set_enabled(self, voice_id: str, on: bool) -> dict[str, Any]:
         slug = _slug(voice_id)
@@ -276,6 +284,7 @@ class VoiceLibrary:
                     self._write(slug, meta)
                     self.backend.upload_voice(slug, self.dir / slug)
                 self.head = self.backend.head()
+        self._changed()
         return meta
 
     def remove(self, voice_id: str) -> None:
@@ -285,6 +294,7 @@ class VoiceLibrary:
                 self.backend.delete_voice(slug)
                 self.head = self.backend.head()
         shutil.rmtree(self.dir / slug, ignore_errors=True)
+        self._changed()
 
     # ---- what the owner sees
     def listing(self) -> list[dict[str, Any]]:

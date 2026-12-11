@@ -13,6 +13,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import markdown
@@ -84,6 +85,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             print(f">>> voice studio {manager.studio}", flush=True)
     if os.environ.get("LCV_SKIP_MODELS") != "1":
         manager.load_models()
+    _start_demo_sync()
     watcher = asyncio.create_task(
         update_watcher(ROOT, manager.is_idle, lambda m: print(f">>> {m}", flush=True))
     )
@@ -105,11 +107,51 @@ async def _library_watcher(every_s: float = 60.0) -> None:
             threading.Thread(target=manager.make_previews, daemon=True).start()
 
 
+def _demo_speak(text: str, voice_id: str, emotion: str) -> tuple[Any, int]:
+    """Speak one demo line for real (raises if the stand-in voice had to be used)."""
+    from engine.providers.base import DeliveryStyle
+    from engine.record.models import Emotion
+
+    m = manager.models
+    if m is None or m.tts is None:
+        raise RuntimeError("models are not loaded")
+    emo = Emotion(emotion)
+    style = DeliveryStyle(emotion=emo, gain_db={"peak": 2.0, "excited": 1.0}.get(emo, 0.0))
+    before = getattr(m.tts, "n_fallback", 0)
+    res = m.tts.synthesize(text[:300], voice_id, style)
+    if getattr(m.tts, "n_fallback", 0) != before:
+        why = getattr(m.tts, "last_error", "")
+        raise RuntimeError(f"the voices engine was unavailable ({why})")
+    return res.audio, res.sr
+
+
+def _start_demo_sync() -> None:
+    """In the Voice Studio: keep the recorded demo page's voices in step with the library."""
+    from engine.demo_sync import DemoSync, site_from_env
+
+    lib = manager.library
+    if not (lib.enabled and lib.role == "studio") or manager.models is None:
+        return
+    try:
+        site = site_from_env()
+    except Exception as e:  # e.g. huggingface_hub missing: run without it and say why
+        print(f">>> demo page sync off: {e}", flush=True)
+        return
+    wanted = lambda: [v for v in manager.library.listing() if v["enabled"]]  # noqa: E731
+    manager.demo = DemoSync(site, _demo_speak, wanted)
+    if manager.demo.enabled:
+        lib.on_change[:] = [manager.demo.kick]
+        threading.Thread(target=manager.demo.loop, daemon=True, name="demo-sync").start()
+        print(f">>> demo page sync on ({manager.demo.status()['where']})", flush=True)
+
+
 def _start_library() -> str:
     from app.sessions import _make_library
 
     manager.library = _make_library()
     voices_pro.ON_SAVED[:] = [manager.library.publish]
+    if manager.demo is not None:
+        manager.library.on_change[:] = [manager.demo.kick]
     if not manager.library.enabled:
         return manager.library.error or "voice library not started"
     manager.library.sync(True)
@@ -510,8 +552,9 @@ class VoiceSettingsIn(BaseModel):
 @app.get("/api/voices/library")
 def voice_library() -> dict[str, object]:
     """Where voices are kept, this server's role, and every custom voice with keep/hide state."""
+    demo = manager.demo.status() if manager.demo else None
     return {**manager.library.status(), "voices": manager.library.listing(),
-            "studio": manager.studio}  # fmt: skip
+            "studio": manager.studio, "demo": demo}  # fmt: skip
 
 
 @app.post("/api/voices/library/sync")
@@ -521,6 +564,16 @@ def voice_library_sync() -> dict[str, object]:
     if changed and manager.models is not None:
         threading.Thread(target=manager.make_previews, daemon=True).start()
     return {"changed": changed, **manager.library.status()}
+
+
+@app.post("/api/voices/library/demo-sync")
+def voice_library_demo_sync() -> dict[str, object]:
+    """Update the recorded demo page's voices now (Voice Studio only)."""
+    _voices_editable()
+    if manager.demo is None or not manager.demo.enabled:
+        raise HTTPException(409, "the demo page is updated from the Voice Studio")
+    manager.demo.kick()
+    return manager.demo.status()  # type: ignore[no-any-return]
 
 
 @app.post("/api/voices/library/{voice_id}")

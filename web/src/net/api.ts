@@ -105,6 +105,18 @@ export interface VoiceLibraryStatus {
   error: string | null;
   rescued: string[];
   voices: LibraryVoice[];
+  demo?: DemoSyncStatus | null;
+}
+
+/** The recorded demo page follows the library (Voice Studio only; engine/demo_sync.py). */
+export interface DemoSyncStatus {
+  enabled: boolean;
+  where: string | null;
+  state: "off" | "waiting" | "checking" | "up to date" | "problem";
+  progress: string;
+  last_run: number | null;
+  error: string | null;
+  voices: string[];
 }
 
 export interface CreateSessionBody {
@@ -188,6 +200,8 @@ export const api = {
     ),
   syncVoiceLibrary: async (): Promise<{ changed: boolean }> =>
     json(await apiFetch("/api/voices/library/sync", { method: "POST" })),
+  syncDemoPage: async (): Promise<DemoSyncStatus> =>
+    json(await apiFetch("/api/voices/library/demo-sync", { method: "POST" })),
   deleteVoice: async (voiceId: string): Promise<void> => {
     await json(await apiFetch(`/api/voices/custom/${voiceId}`, { method: "DELETE" }));
   },

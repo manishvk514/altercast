@@ -749,3 +749,23 @@ hosted engine as default.
   voice cloning off on both Spaces. check_fish now retries and treats 429/5xx/network as transient
   (Fish stays on; each line already falls back to Kokoro). Bad key / no credit still switch it off.
   Tests: tests/test_keycheck_fish.py.
+
+## 2026-12-11 — Voice training pack + demo page follows the Voice Studio
+- **Voice training pack** (`scripts/voice_pack/`; the audio itself is not committed): 6 original characters (our own
+  names), each about 20 minutes of one reader from Hi-Fi TTS (CC BY 4.0, openslr.org/109, made for voice synthesis).
+  Sentences of 2–20 s that are not clipped, joined with 0.35 s pauses, 60 Hz high-pass, −20 LUFS, 44.1 kHz mono.
+  Measured with `qc.py`:
+  6097 20.6 min, 114 Hz, 37.4 dB · 9017 20.7 min, 147 Hz, 42.9 dB · 6670 20.5 min, 156 Hz, 34.4 dB ·
+  6671 20.5 min, 169 Hz, 30.5 dB · 92 20.6 min, 199 Hz, 37.9 dB · 8051 20.6 min, 230 Hz, 33.7 dB
+  (length, typical pitch, speech above noise floor). All are −20 LUFS with true peaks ≤ −1.5 dBFS.
+  Known characters and "copyright-free" cartoon voices were not used: every voice belongs to a real voice actor,
+  and CLAUDE.md forbids known characters.
+- **Demo page follows the library** (`engine/demo_sync.py`): the Voice Studio speaks every **In app** cloned voice on
+  every line of every demo clip (same emotion and slot fitting as `demo/build_clip.py`). It commits the audio and
+  `clip.json` to `<owner>/altercast-demo`, removes Hidden or deleted voices, and applies renames. It runs right
+  after each Studio change and every 5 minutes; "Update demo now" is in the Voice Library. A voice is added only if
+  every line was spoken in that voice (any fallback to the stand-in voice counts as a failure, and it retries
+  later). Built-in demo voices are untouched. Tests: `tests/test_demo_sync.py` (add → no-op → rename → remove;
+  engine down → not added).
+  Read access to the live demo Space was checked from here (clips: fox-cfb, 13 lines; nll-lacrosse, 20 lines).
+  Writing to it happens only from the Studio.

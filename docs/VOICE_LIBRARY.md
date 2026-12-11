@@ -50,6 +50,20 @@ in their own Settings → *Delete this Space*.
 - **Check:** the Studio shows where voices are stored and when it last synced; the app's health
   (`/api/health` → `voice_library`) shows `role: "app"`, `can_edit: false`.
 
+## The recorded demo page follows the same switches
+The demo page (`<owner>/altercast-demo`) plays pre-made audio, so voices there are made ahead of
+time. The Voice Studio keeps it in step with the library (`engine/demo_sync.py`):
+- **In app** → the voice is spoken on every line of every demo clip (same emotion and slot fitting
+  as `demo/build_clip.py`) and appears in the demo's voice pickers — usually within a few minutes.
+- **Hidden** or **Delete** → the voice and its audio files are taken off the demo.
+- Renaming a voice renames it on the demo. The demo's built-in voices are never changed.
+- It checks right after every change and every 5 minutes; **Voice Library → Update demo now** runs
+  it at once and shows progress. A voice is added only if every line came out in that voice (never
+  the offline stand-in); otherwise it is retried on the next round and the problem is shown.
+- `LCV_DEMO_SPACE` (default `<owner>/altercast-demo`, or `dir:/path`) and `LCV_DEMO_SYNC=0` (off).
+  The Studio's `HF_TOKEN` must be able to write to the demo Space (a write token on the same
+  account can).
+
 ## For later (website / other hosting)
 The library is behind a small interface (`engine/voice_library.py`): today a Hugging Face dataset;
 `LCV_VOICE_LIBRARY=dir:/path` uses any folder or persistent disk instead. Any future host just
@@ -61,4 +75,6 @@ points at the same library — the voices follow.
 | `HF_TOKEN` | secret, both Spaces | Hugging Face **write** token (stores the library) |
 | `LCV_ROLE` | variable | `studio` (Voice Studio), `app` (default on a Space with a library), `all` (local dev) |
 | `LCV_VOICE_LIBRARY` | variable, optional | `owner/name` dataset (default `<space owner>/altercast-voices`) or `dir:/path` |
+| `LCV_DEMO_SPACE` | variable, Studio, optional | demo page Space (default `<owner>/altercast-demo`) or `dir:/path` |
+| `LCV_DEMO_SYNC` | variable, Studio, optional | `0` stops the demo page from following the library |
 | `LCV_VOICES_DIR` | variable, optional | this server's working copy of the voices |

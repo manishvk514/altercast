@@ -1,0 +1,73 @@
+"""The recorded demo page follows the voice library: In app → added, Hidden/deleted → removed."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from engine.demo_sync import DemoSync, DirSite
+
+pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+
+
+def _site(tmp: Path) -> DirSite:
+    lines = [
+        {"id": "L1", "start": 0.0, "end": 1.5, "text": "What a catch!", "emotion": "excited",
+         "voices": {"am_adam": {"file": "lines/L1_am_adam.mp3", "dur": 1.0, "tempo": 1.0}}},
+        {"id": "L2", "start": 2.0, "end": 3.0, "text": "First down.", "emotion": "neutral",
+         "voices": {"am_adam": {"file": "lines/L2_am_adam.mp3", "dur": 1.0, "tempo": 1.0}}},
+    ]  # fmt: skip
+    clip = {"id": "c1", "duration": 4.0, "lines": lines,
+            "voice_list": [["am_adam", "Hype Host", "energetic"]]}  # fmt: skip
+    (tmp / "clips" / "c1" / "lines").mkdir(parents=True)
+    (tmp / "clips.json").write_text(json.dumps([{"id": "c1"}]))
+    (tmp / "clips" / "c1" / "clip.json").write_text(json.dumps(clip))
+    return DirSite(tmp)
+
+
+def _speak(text: str, voice: str, emotion: str) -> tuple[np.ndarray, int]:
+    return np.sin(np.linspace(0, 400, 24000)).astype(np.float32) * 0.2, 24000
+
+
+def _clip(tmp: Path) -> dict:
+    return json.loads((tmp / "clips" / "c1" / "clip.json").read_text())
+
+
+def test_in_app_voice_added_then_hidden_removed(tmp_path: Path) -> None:
+    site = _site(tmp_path)
+    wanted = [{"voice_id": "cu_rio", "name": "Rio", "tier": "pro", "enabled": True}]
+    sync = DemoSync(site, _speak, lambda: wanted)
+
+    assert sync.run_once() is True
+    cj = _clip(tmp_path)
+    assert ["cu_rio", "Rio", "pro clone"] in cj["voice_list"]
+    for ln in cj["lines"]:
+        assert (tmp_path / "clips" / "c1" / ln["voices"]["cu_rio"]["file"]).stat().st_size > 0
+    assert sync.run_once() is False  # nothing to do the second time
+    assert sync.status()["voices"] == ["cu_rio"]
+
+    wanted[0]["name"] = "Rio Live"  # renamed in the Studio
+    assert sync.run_once() is True
+    assert ["cu_rio", "Rio Live", "pro clone"] in _clip(tmp_path)["voice_list"]
+
+    wanted.clear()  # hidden or deleted in the Studio
+    assert sync.run_once() is True
+    cj = _clip(tmp_path)
+    assert [v[0] for v in cj["voice_list"]] == ["am_adam"]  # built-in voices are untouched
+    assert not list((tmp_path / "clips" / "c1" / "lines").glob("*cu_rio*"))
+
+
+def test_voice_not_added_when_engine_fails(tmp_path: Path) -> None:
+    site = _site(tmp_path)
+
+    def broken(text: str, voice: str, emotion: str) -> tuple[np.ndarray, int]:
+        raise RuntimeError("the voices engine was unavailable")
+
+    sync = DemoSync(site, broken, lambda: [{"voice_id": "cu_rio", "name": "Rio"}])
+    assert sync.run_once() is False
+    assert [v[0] for v in _clip(tmp_path)["voice_list"]] == ["am_adam"]
+    assert "Rio" in (sync.status()["error"] or "")

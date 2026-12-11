@@ -3,7 +3,7 @@
 // the library at once and reach the app within a minute.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, type LibraryVoice, type Voice, type VoiceLibraryStatus } from "../net/api";
+import { api, type DemoSyncStatus, type LibraryVoice, type Voice, type VoiceLibraryStatus } from "../net/api";
 import { Avatar, PlayButton, TierBadge } from "../ui/kit";
 
 export function VoiceLibrary() {
@@ -24,6 +24,13 @@ export function VoiceLibrary() {
   useEffect(() => {
     void load();
   }, [load]);
+  // while the demo page is being updated, show its progress
+  const demoBusy = lib?.demo?.state === "checking";
+  useEffect(() => {
+    if (!demoBusy) return;
+    const t = window.setInterval(() => void load(), 4000);
+    return () => window.clearInterval(t);
+  }, [demoBusy, load]);
 
   const act = async (id: string, fn: () => Promise<unknown>) => {
     setBusy(id);
@@ -51,7 +58,8 @@ export function VoiceLibrary() {
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Every voice you clone is kept here permanently — restarts and updates never remove it. Choose which voices the app offers
-          (<b className="text-ink">In app</b>) and which stay private (<b className="text-ink">Hidden</b>). Changes reach the app within a minute.
+          (<b className="text-ink">In app</b>) and which stay private (<b className="text-ink">Hidden</b>). Changes reach the app within a minute,
+          and the recorded demo page follows the same switches.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-6 text-sm">
           <Stat n={voices.length} label="voices kept" />
@@ -67,6 +75,7 @@ export function VoiceLibrary() {
       </section>
 
       <StorageNote lib={lib} />
+      {lib?.demo && <DemoNote demo={lib.demo} busy={busy !== null} onUpdate={() => void act("demo", () => api.syncDemoPage())} />}
       {readOnly && (
         <p className="rounded-xl border border-excited/40 bg-excited/10 p-3 text-sm text-excited" role="status">
           This is the public app: voices are read-only here. Manage them in your private Voice Studio.
@@ -143,6 +152,25 @@ function StorageNote({ lib }: { lib: VoiceLibraryStatus | null }) {
       {lib.rescued.length > 0 && <> · recovered from this server: {lib.rescued.join(", ")}</>}
       {lib.error && <span className="block pt-1 text-peak">{lib.error}</span>}
     </p>
+  );
+}
+
+function DemoNote({ demo, busy, onUpdate }: { demo: DemoSyncStatus; busy: boolean; onUpdate: () => void }) {
+  if (!demo.enabled) return null;
+  const when = demo.last_run ? new Date(demo.last_run * 1000).toLocaleTimeString() : "not yet";
+  const site = demo.where?.replace(/^space:/, "") ?? "";
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.07] bg-black/25 p-3 text-xs text-muted" data-testid="demo-sync">
+      <span>
+        Recorded demo page (<a className="text-accent underline" href={`https://huggingface.co/spaces/${site}`} target="_blank" rel="noreferrer">{site}</a>):{" "}
+        <b className="text-ink">{demo.state === "checking" ? demo.progress || "updating…" : demo.state}</b> · {demo.voices.length} of your voices on it ·
+        checked {when}. Voices set to <b className="text-ink">In app</b> are spoken on every demo line; hidden or deleted ones are taken off.
+        {demo.error && <span className="block pt-1 text-peak">{demo.error}</span>}
+      </span>
+      <button type="button" className="btn-ghost ml-auto !py-1.5 text-xs" onClick={onUpdate} disabled={busy || demo.state === "checking"}>
+        Update demo now
+      </button>
+    </div>
   );
 }
 
