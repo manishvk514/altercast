@@ -145,10 +145,12 @@ def description(v: dict[str, Any]) -> str:
 # ---------------------------------------------------------------- the sync
 class DemoSync:
     def __init__(self, site: Site | None, speak: Speak | None,
-                 wanted: Callable[[], list[dict[str, Any]]]) -> None:  # fmt: skip
+                 wanted: Callable[[], list[dict[str, Any]]],
+                 hidden: Callable[[], set[str]] = set) -> None:  # fmt: skip
         self.site = site
         self.speak = speak
         self.wanted = wanted  # library voices that are "In app": [{voice_id, name, tier}, …]
+        self.hidden = hidden  # built-in voices hidden in the Studio (their audio stays on the demo)
         self.state = "off" if site is None else "waiting"
         self.last_run: float | None = None
         self.error: str | None = None
@@ -216,7 +218,14 @@ class DemoSync:
         have = {v[0] for v in vlist if v[0].startswith(PREFIX)}
         add, drop = [v for v in want if v not in have], sorted(have - set(want))
         renamed = [x for x in vlist if x[0] in want and x[1] != want[x[0]]["name"]]
-        if not (add or drop or renamed):
+        # built-in voices are only shown or hidden: their audio stays, so showing is instant
+        base = cj.get("builtin_voice_list") or [x for x in vlist if not x[0].startswith(PREFIX)]
+        hidden = self.hidden()
+        shown = [x for x in base if x[0] not in hidden]
+        if not shown and not (set(want) & (have | set(add))):
+            shown = base  # never leave the demo without a voice
+        builtin = [x[0] for x in shown] != [x[0] for x in vlist if not x[0].startswith(PREFIX)]
+        if not (add or drop or renamed or builtin):
             return False
 
         files: dict[str, Path] = {}
@@ -257,14 +266,16 @@ class DemoSync:
             cj["default_voices"] = {k: x for k, x in dv.items() if x != v}
         for x in renamed:
             x[1] = want[x[0]]["name"]
-        if not (added or drop or renamed):
+        if not (added or drop or renamed or builtin):
             return False
-        cj["voice_list"] = vlist
+        cj["builtin_voice_list"] = base
+        cj["voice_list"] = shown + [x for x in vlist if x[0].startswith(PREFIX)]
         (tmp / "clip.json").write_text(json.dumps(cj, indent=1))
         files[f"clips/{cid}/clip.json"] = tmp / "clip.json"
         parts = [f"add {', '.join(added)}" if added else "",
                  f"remove {', '.join(drop)}" if drop else "",
-                 "rename" if renamed else ""]  # fmt: skip
+                 "rename" if renamed else "",
+                 "built-in voices shown/hidden" if builtin else ""]  # fmt: skip
         self.progress = f"saving {cid}"
         what = "; ".join(p for p in parts if p)
         self.site.commit(files, deletes, f"Voice Studio: {what} ({cid})")

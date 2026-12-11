@@ -105,7 +105,17 @@ export interface VoiceLibraryStatus {
   error: string | null;
   rescued: string[];
   voices: LibraryVoice[];
+  /** the app's built-in voices, shown or hidden like cloned ones */
+  builtins?: BuiltinVoice[];
   demo?: DemoSyncStatus | null;
+}
+
+export interface BuiltinVoice {
+  voice_id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  builtin: true;
 }
 
 /** The recorded demo page follows the library (Voice Studio only; engine/demo_sync.py). */

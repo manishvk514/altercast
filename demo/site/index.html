@@ -196,7 +196,7 @@ async function loadBuf(url){const r=await fetch(url);const ab=await r.arrayBuffe
 async function openClip(id){
   stopAll();v.pause();$("big").hidden=false;$("loading").hidden=false;
   document.querySelectorAll(".clipcard").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
-  clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json")).json();
+  clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json?t="+Date.now(),{cache:"no-store"})).json();
   const BY={"Play-by-play":"am_adam","Analyst":"am_michael","Referee":"bm_george"};VOICES=(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN).filter(x=>C.lines[0].voices[x[0]]);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
   sel={...DEFAULT};for(const [k,n] of Object.entries(C.speaker_names||{}))if(BY[n])sel[k]=BY[n];Object.assign(sel,C.default_voices||{});for(const k of SPK())if(!NAME[sel[k]])sel[k]=VOICES[(k-1)%VOICES.length][0];v.src=clipBase+"video.mp4";$("seek").max=C.duration;
   $("credit").innerHTML=`Clip: <b>${C.title}</b> — ${C.credit}. Licence: ${C.license}. <a href="${C.source_url}" target="_blank" rel="noreferrer">Source</a>. ${C.note||""} Voices replaced by Altercast.`;
@@ -302,6 +302,30 @@ fetch("clips.json").then(r=>r.json()).then(list=>{
   $("clips").querySelectorAll(".clipcard").forEach(b=>b.onclick=()=>openClip(b.dataset.id));
   const want=new URLSearchParams(location.search).get("clip");openClip(list.find(c=>c.id===want)?.id||list[0].id);
 });
+
+// Voices follow the Voice Studio live: shown/hidden/new voices appear here without a reload.
+async function refreshVoices(){
+  if(!C||!clipBase||!$("loading").hidden)return;
+  const base=clipBase;
+  try{
+    const N=await (await fetch(base+"clip.json?t="+Date.now(),{cache:"no-store"})).json();
+    const key=x=>JSON.stringify((x.voice_list||[]).map(v=>[v[0],v[1]]));
+    if(key(N)===key(C))return;
+    const jobs=[];
+    for(const l of N.lines)for(const [vid,info] of Object.entries(l.voices))
+      if(!bufs[l.id+"|"+vid])jobs.push(loadBuf(base+info.file).then(b=>bufs[l.id+"|"+vid]=b).catch(()=>{}));
+    await Promise.all(jobs);
+    if(base!==clipBase)return;
+    C=N;VOICES=(C.voice_list||[]).filter(x=>C.lines[0].voices[x[0]]&&bufs[C.lines[0].id+"|"+x[0]]);
+    if(!VOICES.length)return;
+    NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
+    let moved=false;for(const k of SPK())if(!NAME[sel[k]]){sel[k]=VOICES[(k-1)%VOICES.length][0];moved=true;}
+    buildVoices();buildList();lastCur=-2;tick();
+    if(moved&&!v.paused)scheduleAll();
+  }catch(e){}
+}
+setInterval(refreshVoices,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshVoices();});
 </script>
 </body>
 </html>

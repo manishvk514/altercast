@@ -25,7 +25,11 @@ export function VoiceLab() {
     void load();
     const on = () => void load();
     window.addEventListener("engines-changed", on);
-    return () => window.removeEventListener("engines-changed", on);
+    const t = window.setInterval(() => void api.voices().then(setVoices).catch(() => undefined), 10000);
+    return () => {
+      window.removeEventListener("engines-changed", on);
+      window.clearInterval(t);
+    };
   }, [load]);
 
   const created = useCallback(

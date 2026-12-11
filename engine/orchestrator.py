@@ -915,8 +915,10 @@ class Session:
                 text, merged = self._merge_following(line)
             self._tts_busy += 1
             try:
-                voice = self.voice_map.get(line.speaker_id or "S1") or self.cfg.tts.voice_map.get(
-                    "S1", "am_adam"
+                voice = (
+                    self.voice_map.get(line.speaker_id or "S1")
+                    or self.voice_map.get("S1")
+                    or self.cfg.tts.voice_map.get("S1", "am_adam")
                 )
                 entry = self.catalog.get(voice)
                 style = style_for(

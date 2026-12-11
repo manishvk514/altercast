@@ -51,7 +51,18 @@ export function Home() {
     void refresh();
     const on = () => void refresh();
     window.addEventListener("engines-changed", on);
-    return () => window.removeEventListener("engines-changed", on);
+    // voices shown/hidden in the Voice Studio appear here within seconds, without a reload
+    const t = window.setInterval(() => {
+      void api.voices().then((v) => {
+        setVoices(v);
+        const ok = new Set(v.map((x) => x.voice_id));
+        setCast((c) => Object.fromEntries(Object.entries(c).filter(([, id]) => ok.has(id))));
+      }).catch(() => undefined);
+    }, 10000);
+    return () => {
+      window.removeEventListener("engines-changed", on);
+      window.clearInterval(t);
+    };
   }, []);
 
   const selected = clips.find((c) => c.clip_id === clipId);

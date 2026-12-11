@@ -71,3 +71,27 @@ def test_voice_not_added_when_engine_fails(tmp_path: Path) -> None:
     assert sync.run_once() is False
     assert [v[0] for v in _clip(tmp_path)["voice_list"]] == ["am_adam"]
     assert "Rio" in (sync.status()["error"] or "")
+
+
+def test_hidden_builtin_leaves_demo_pickers_but_keeps_audio(tmp_path: Path) -> None:
+    site = _site(tmp_path)
+    (tmp_path / "clips" / "c1" / "lines" / "L1_am_adam.mp3").write_bytes(b"x")
+    hidden: set[str] = set()
+    wanted = [{"voice_id": "cu_rio", "name": "Rio", "enabled": True}]
+    sync = DemoSync(site, _speak, lambda: wanted, lambda: hidden)
+    sync.run_once()
+    hidden.add("am_adam")
+    assert sync.run_once() is True
+    cj = _clip(tmp_path)
+    assert [v[0] for v in cj["voice_list"]] == ["cu_rio"]
+    assert (tmp_path / "clips" / "c1" / "lines" / "L1_am_adam.mp3").exists()  # audio kept
+    hidden.clear()  # shown again: back at once, no re-recording
+    assert sync.run_once() is True
+    assert [v[0] for v in _clip(tmp_path)["voice_list"]] == ["am_adam", "cu_rio"]
+
+
+def test_demo_never_left_without_a_voice(tmp_path: Path) -> None:
+    site = _site(tmp_path)
+    sync = DemoSync(site, _speak, lambda: [], lambda: {"am_adam"})
+    sync.run_once()
+    assert [v[0] for v in _clip(tmp_path)["voice_list"]] == ["am_adam"]

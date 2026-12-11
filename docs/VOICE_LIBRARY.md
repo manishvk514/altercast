@@ -50,6 +50,15 @@ in their own Settings → *Delete this Space*.
 - **Check:** the Studio shows where voices are stored and when it last synced; the app's health
   (`/api/health` → `voice_library`) shows `role: "app"`, `can_edit: false`.
 
+## Built-in voices: shown or hidden the same way
+The Voice Library has a **Built-in voices** section (Hype Host, The Veteran, Coach and Spark), with
+**In app** / **Hidden** switches and **Hide all built-in voices**. The setting is saved in the library
+(`builtins.json`). The app checks the library every 10 s, so a hidden voice leaves the app's voice
+pickers within about 10 s. Open pages refresh their voice list every 10 s. New sessions never give a
+speaker a hidden voice. On the demo page a hidden built-in voice leaves the pickers within a minute, and
+its audio is kept, so showing it again is just as fast. The app always keeps at least one voice: the last
+one cannot be hidden. A session that is already running keeps the voices it started with.
+
 ## The recorded demo page follows the same switches
 The demo page (`<owner>/altercast-demo`) plays pre-made audio, so voices there are made ahead of
 time. The Voice Studio keeps it in step with the library (`engine/demo_sync.py`):

@@ -292,9 +292,7 @@ class SessionManager:
         clip = CLIPS_DIR / Path(clip_id).name
         if not clip.exists():
             raise FileNotFoundError(clip_id)
-        if voice_map:
-            for vid in voice_map.values():
-                self.catalog.get(vid)
+        voice_map = self._voices_for(voice_map)
         assert self.models is not None
         cfg = self.cfg.model_copy(deep=True)
         cfg.mode = "pilot"
@@ -315,6 +313,21 @@ class SessionManager:
         self.sessions[sid] = ps
         return ps
 
+    def _voices_for(self, chosen: dict[str, str] | None) -> dict[str, str]:
+        """Speaker → voice for a new session: the client's choices (checked), and for everyone
+        else a voice the app offers — a voice hidden in the Voice Studio is never the default."""
+        offered = [v.voice_id for v in self.catalog.pilot_voices()]
+        for vid in (chosen or {}).values():
+            self.catalog.get(vid)  # KeyError for unknown or hidden voices
+        defaults = self.cfg.tts.voice_map
+        out: dict[str, str] = {}
+        for i in range(8):
+            spk = f"S{i + 1}"
+            d = defaults.get(spk)
+            out[spk] = d if d in offered else (offered[i % len(offered)] if offered else d or "")
+        out.update(chosen or {})
+        return {k: v for k, v in out.items() if v}
+
     def create_live(
         self,
         max_speakers: int = 2,
@@ -327,9 +340,7 @@ class SessionManager:
         from engine.ingest.live import LiveSource
 
         self._replace_stuck()
-        if voice_map:
-            for vid in voice_map.values():
-                self.catalog.get(vid)
+        voice_map = self._voices_for(voice_map)
         assert self.models is not None
         cfg = self.cfg.model_copy(deep=True)
         cfg.mode = "pilot"

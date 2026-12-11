@@ -96,14 +96,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     lib_watch.cancel()
 
 
-async def _library_watcher(every_s: float = 60.0) -> None:
-    """Pick up changes made in the Voice Studio (or another server) within a minute."""
+async def _library_watcher(every_s: float = 10.0) -> None:
+    """Pick up changes made in the Voice Studio (or another server) within ~10 s (one cheap
+    version check per round; files are fetched only when something changed)."""
     while True:
         await asyncio.sleep(every_s)
         lib = manager.library
         if not lib.enabled:
             continue
         changed = await asyncio.get_running_loop().run_in_executor(None, lib.sync, False)
+        if changed and manager.demo is not None:  # a change made elsewhere: update the demo too
+            manager.demo.kick()
         if changed and manager.models is not None:
             threading.Thread(target=manager.make_previews, daemon=True).start()
 
@@ -139,7 +142,7 @@ def _start_demo_sync() -> None:
         print(f">>> demo page sync off: {e}", flush=True)
         return
     wanted = lambda: [v for v in manager.library.listing() if v["enabled"]]  # noqa: E731
-    manager.demo = DemoSync(site, _demo_speak, wanted)
+    manager.demo = DemoSync(site, _demo_speak, wanted, lambda: manager.library.hidden_builtins())
     if manager.demo.enabled:
         lib.on_change[:] = [manager.demo.kick]
         threading.Thread(target=manager.demo.loop, daemon=True, name="demo-sync").start()
@@ -577,6 +580,7 @@ def voice_library() -> dict[str, object]:
     demo = manager.demo.status() if manager.demo else None
     inbox = manager.inbox.status() if manager.inbox else None
     return {**manager.library.status(), "voices": manager.library.listing(),
+            "builtins": manager.library.builtin_listing(),
             "studio": manager.studio, "demo": demo, "inbox": inbox}  # fmt: skip
 
 
@@ -604,9 +608,13 @@ def voice_library_set(voice_id: str, body: VoiceSettingsIn) -> dict[str, object]
     """Keep a voice in the app (enabled) or hide it. Owner only (Voice Studio / local)."""
     _voices_editable()
     try:
+        if not voice_id.startswith("cu_"):  # a built-in voice
+            return manager.library.set_builtin(voice_id, body.enabled)
         meta = manager.library.set_enabled(voice_id, body.enabled)
     except (KeyError, FileNotFoundError) as e:
-        raise HTTPException(404, "unknown custom voice") from e
+        raise HTTPException(404, "unknown voice") from e
+    except ValueError as e:  # would leave the app with no voice
+        raise HTTPException(409, str(e)) from e
     return {"voice_id": voice_id, "enabled": meta.get("enabled", True)}
 
 

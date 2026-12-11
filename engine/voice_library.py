@@ -54,6 +54,11 @@ class Backend(Protocol):
 
     def delete_voice(self, slug: str) -> None: ...
 
+    def upload_settings(self, src: Path) -> None: ...  # builtins.json at the library root
+
+
+BUILTINS = "builtins.json"  # {"hidden": [built-in voice ids hidden in the app and demo]}
+
 
 class DirBackend:
     """A plain folder (tests, a mounted persistent disk, or any server's filesystem)."""
@@ -64,7 +69,9 @@ class DirBackend:
         (root / "voices").mkdir(parents=True, exist_ok=True)
 
     def head(self) -> str:
-        stamps = [p.stat().st_mtime_ns for p in (self.root / "voices").rglob("*") if p.is_file()]
+        files = [p for p in (self.root / "voices").rglob("*") if p.is_file()]
+        files += [self.root / BUILTINS] if (self.root / BUILTINS).exists() else []
+        stamps = [p.stat().st_mtime_ns for p in files]
         return f"{len(stamps)}-{max(stamps, default=0)}"
 
     def slugs(self) -> set[str]:
@@ -84,6 +91,9 @@ class DirBackend:
 
     def delete_voice(self, slug: str) -> None:
         shutil.rmtree(self.root / "voices" / slug, ignore_errors=True)
+
+    def upload_settings(self, src: Path) -> None:
+        shutil.copy2(src, self.root / BUILTINS)
 
 
 class HubBackend:
@@ -113,7 +123,7 @@ class HubBackend:
         if self._cache.exists():
             shutil.rmtree(self._cache)  # a clean copy: deleted voices must disappear too
         snapshot_download(self.repo_id, repo_type="dataset", local_dir=self._cache,
-                          token=self.token, allow_patterns=["voices/**"])  # fmt: skip
+                          token=self.token, allow_patterns=["voices/**", BUILTINS])  # fmt: skip
         (self._cache / "voices").mkdir(parents=True, exist_ok=True)
         return self._cache
 
@@ -130,6 +140,10 @@ class HubBackend:
     def delete_voice(self, slug: str) -> None:
         self.api.delete_folder(f"voices/{slug}", repo_id=self.repo_id, repo_type="dataset",
                                commit_message=f"voice {slug}: delete")  # fmt: skip
+
+    def upload_settings(self, src: Path) -> None:
+        self.api.upload_file(repo_id=self.repo_id, repo_type="dataset", path_or_fileobj=str(src),
+                             path_in_repo=BUILTINS, commit_message="built-in voices: settings")
 
 
 def backend_from_env() -> Backend | None:
@@ -233,6 +247,14 @@ class VoiceLibrary:
         remote = {p.parent.name for p in src.glob("*/meta.json")}
         changed = False
         self.dir.mkdir(parents=True, exist_ok=True)
+        settings = (root / BUILTINS).read_bytes() if (root / BUILTINS).exists() else b""
+        local = self.dir / LOCAL_BUILTINS
+        if settings != (local.read_bytes() if local.exists() else b""):
+            if settings:
+                local.write_bytes(settings)
+            else:
+                local.unlink(missing_ok=True)
+            changed = True
         for slug in remote:
             dst = self.dir / slug
             if dst.exists() and _same(src / slug, dst):
@@ -272,6 +294,8 @@ class VoiceLibrary:
 
     def set_enabled(self, voice_id: str, on: bool) -> dict[str, Any]:
         slug = _slug(voice_id)
+        if not on and self.offered_after(voice_id, on) == 0:
+            raise ValueError("keep at least one voice in the app")
         meta = self._read(slug)
         meta["enabled"] = bool(on)
         self._write(slug, meta)
@@ -295,6 +319,41 @@ class VoiceLibrary:
                 self.head = self.backend.head()
         shutil.rmtree(self.dir / slug, ignore_errors=True)
         self._changed()
+
+    # ---- built-in voices (voices.yaml): shown or hidden, like cloned voices
+    def hidden_builtins(self) -> set[str]:
+        return hidden_builtins(self.dir)
+
+    def builtin_listing(self) -> list[dict[str, Any]]:
+        from engine.config import load_voice_catalog
+
+        hidden = self.hidden_builtins()
+        return [{"voice_id": v.voice_id, "name": v.name, "description": v.description,
+                 "enabled": v.voice_id not in hidden, "builtin": True}
+                for v in load_voice_catalog(include_custom=False).pilot_voices()]  # fmt: skip
+
+    def offered_after(self, voice_id: str, on: bool) -> int:
+        """How many voices the app would offer after showing/hiding one (never let it reach 0)."""
+        ids = {v["voice_id"] for v in self.builtin_listing() + self.listing() if v["enabled"]}
+        ids = ids | {voice_id} if on else ids - {voice_id}
+        return len(ids)
+
+    def set_builtin(self, voice_id: str, on: bool) -> dict[str, Any]:
+        if voice_id not in {v["voice_id"] for v in self.builtin_listing()}:
+            raise KeyError(voice_id)
+        if not on and self.offered_after(voice_id, on) == 0:
+            raise ValueError("keep at least one voice in the app")
+        hidden = self.hidden_builtins()
+        hidden = hidden - {voice_id} if on else hidden | {voice_id}
+        self.dir.mkdir(parents=True, exist_ok=True)
+        path = self.dir / LOCAL_BUILTINS
+        path.write_text(json.dumps({"hidden": sorted(hidden)}, indent=2))
+        if self.backend is not None:
+            with self._lock:
+                self.backend.upload_settings(path)
+                self.head = self.backend.head()
+        self._changed()
+        return {"voice_id": voice_id, "enabled": on}
 
     # ---- what the owner sees
     def listing(self) -> list[dict[str, Any]]:
@@ -325,6 +384,17 @@ class VoiceLibrary:
             "error": self.error,
             "rescued": self.rescued,
         }
+
+
+LOCAL_BUILTINS = ".builtins.json"  # this server's copy of the library's builtins.json
+
+
+def hidden_builtins(custom_dir: Path = CUSTOM_DIR) -> set[str]:
+    """Built-in voices the owner hid (read by the voice catalog for the public app)."""
+    try:
+        return set(json.loads((custom_dir / LOCAL_BUILTINS).read_text()).get("hidden", []))
+    except (OSError, ValueError, AttributeError):
+        return set()
 
 
 def _slug(voice_id: str) -> str:

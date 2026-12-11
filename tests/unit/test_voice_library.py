@@ -137,3 +137,33 @@ def test_start_library_rescues_without_restart(
     monkeypatch.setattr(VoiceLibrary.__init__, "__defaults__", (disk, None))
     msg = main._start_library()
     assert "ace" in msg and DirBackend(tmp_path / "library").slugs() == {"ace"}
+
+
+def test_builtin_voices_hidden_in_studio_disappear_from_the_app(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import engine.voice_library as vl
+    from engine.config import load_voice_catalog
+
+    store = DirBackend(tmp_path / "library")
+    studio = VoiceLibrary(store, tmp_path / "studio", "studio")
+    app_dir = tmp_path / "app"
+    app = VoiceLibrary(store, app_dir, "app")
+    builtins = [v["voice_id"] for v in studio.builtin_listing()]
+    assert len(builtins) == 4 and all(v["enabled"] for v in studio.builtin_listing())
+
+    for vid in builtins[:3]:
+        studio.set_builtin(vid, False)
+    with pytest.raises(ValueError):  # the app must keep at least one voice
+        studio.set_builtin(builtins[3], False)
+    assert app.sync() is True
+    assert app.hidden_builtins() == set(builtins[:3])
+
+    monkeypatch.setattr(vl, "CUSTOM_DIR", app_dir)
+    real = vl.hidden_builtins
+    monkeypatch.setattr(vl, "hidden_builtins", lambda d=app_dir: real(d))
+    offered = [v.voice_id for v in load_voice_catalog(include_hidden=False).pilot_voices()]
+    assert builtins[3] in offered and not set(builtins[:3]) & set(offered)
+
+    studio.set_builtin(builtins[0], True)  # shown again
+    assert app.sync() is True and app.hidden_builtins() == set(builtins[1:3])

@@ -3,7 +3,7 @@
 // the library at once and reach the app within a minute.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, type DemoSyncStatus, type LibraryVoice, type Voice, type VoiceLibraryStatus } from "../net/api";
+import { api, type BuiltinVoice, type DemoSyncStatus, type LibraryVoice, type Voice, type VoiceLibraryStatus } from "../net/api";
 import { Avatar, PlayButton, TierBadge } from "../ui/kit";
 
 export function VoiceLibrary() {
@@ -46,7 +46,12 @@ export function VoiceLibrary() {
   };
 
   const voices = lib?.voices ?? [];
-  const kept = voices.filter((v) => v.enabled).length;
+  const builtins = lib?.builtins ?? [];
+  const kept = voices.filter((v) => v.enabled).length + builtins.filter((v) => v.enabled).length;
+  const shownBuiltins = builtins.filter((v) => v.enabled);
+  const hideAllBuiltins = async () => {
+    for (const b of shownBuiltins) await api.setVoiceEnabled(b.voice_id, false);
+  };
   const readOnly = lib !== null && !lib.can_edit;
 
   return (
@@ -58,13 +63,13 @@ export function VoiceLibrary() {
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Every voice you clone is kept here permanently — restarts and updates never remove it. Choose which voices the app offers
-          (<b className="text-ink">In app</b>) and which stay private (<b className="text-ink">Hidden</b>). Changes reach the app within a minute,
+          (<b className="text-ink">In app</b>) and which stay private (<b className="text-ink">Hidden</b>). Changes reach the app within about 10 seconds,
           and the recorded demo page follows the same switches.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-6 text-sm">
-          <Stat n={voices.length} label="voices kept" />
+          <Stat n={voices.length} label="cloned voices kept" />
           <Stat n={kept} label="offered in the app" />
-          <Stat n={voices.length - kept} label="hidden" />
+          <Stat n={voices.length + builtins.length - kept} label="hidden" />
           <div className="ml-auto flex items-center gap-2">
             <Link to="/voices" className="btn-primary !py-2">+ Clone a new voice</Link>
             <button type="button" className="btn-ghost !py-2" onClick={() => void act("sync", () => api.syncVoiceLibrary())} disabled={busy !== null}>
@@ -100,7 +105,52 @@ export function VoiceLibrary() {
           </ul>
         )}
       </section>
+
+      {builtins.length > 0 && (
+        <section className="panel overflow-hidden" data-testid="builtin-table">
+          <div className="flex flex-wrap items-center gap-3 border-b border-white/[0.06] p-4">
+            <div className="flex-1">
+              <h2 className="font-semibold">Built-in voices</h2>
+              <p className="text-xs text-muted">
+                The app's starter voices. Hidden ones disappear from the app within about 10 seconds and from the demo page within a minute;
+                showing them again is just as quick.
+              </p>
+            </div>
+            <button type="button" className="btn-ghost !py-1.5 text-xs" disabled={busy !== null || shownBuiltins.length === 0 || readOnly}
+              onClick={() => void act("builtins", hideAllBuiltins)}>
+              Hide all built-in voices
+            </button>
+          </div>
+          <ul className="divide-y divide-white/[0.06]">
+            {builtins.map((b) => (
+              <BuiltinRow key={b.voice_id} v={b} preview={previews[b.voice_id]?.preview_url} busy={busy === b.voice_id} readOnly={readOnly}
+                onToggle={() => void act(b.voice_id, () => api.setVoiceEnabled(b.voice_id, !b.enabled))} />
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
+  );
+}
+
+function BuiltinRow({ v, preview, busy, readOnly, onToggle }: {
+  v: BuiltinVoice; preview?: string; busy: boolean; readOnly: boolean; onToggle: () => void;
+}) {
+  return (
+    <li className={`flex flex-wrap items-center gap-4 p-4 ${busy ? "opacity-60" : ""}`} data-testid="builtin-row">
+      <Avatar name={v.name} id={v.voice_id} />
+      <div className="min-w-0 flex-1">
+        <span className="truncate font-semibold">{v.name}</span>
+        <div className="mt-0.5 text-xs text-muted">built-in · {v.description}</div>
+      </div>
+      {preview && <PlayButton url={preview} label={`${v.name} preview`} />}
+      <button type="button" role="switch" aria-checked={v.enabled} aria-label={`Offer ${v.name} in the app`} disabled={busy || readOnly} onClick={onToggle}
+        className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+          v.enabled ? "border-ok/50 bg-ok/10 text-ok" : "border-white/10 text-muted"}`}>
+        <span className={`h-2 w-2 rounded-full ${v.enabled ? "bg-ok" : "bg-muted"}`} />
+        {v.enabled ? "In app" : "Hidden"}
+      </button>
+    </li>
   );
 }
 

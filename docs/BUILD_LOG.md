@@ -772,3 +772,14 @@ hosted engine as default.
 - **Voice inbox** (`engine/voice_inbox.py`): the Studio trains recordings found in the library's `inbox/` folder,
   one at a time, using the normal professional cloning, and saves each as In app. This lets the voices be trained
   without clicking in the private Studio. Tests: `tests/test_voice_inbox.py`.
+
+## 2026-12-11 — Built-in voices controlled from the Voice Studio
+- The Voice Library has In app/Hidden switches for the 4 built-in voices, plus "Hide all". The setting is stored
+  in `builtins.json` in the library. The app checks the library every 10 s instead of every 60 s. Open app pages
+  refresh their voice list every 10 s, and the demo page every 15 s, without a reload. A hidden built-in voice
+  leaves the demo pickers but keeps its audio, so showing it again is quick. New sessions never default to a
+  hidden voice. The app always keeps at least one voice.
+- Tests: built-in hide/show reaching the app (`tests/unit/test_voice_library.py`); hidden built-in left out of
+  demo pickers with audio kept, and the demo never emptied (`tests/test_demo_sync.py`); session defaults skip
+  hidden voices (`tests/unit/test_session_default_voices.py`). The demo page's live refresh was checked in
+  Chromium: hiding Hype Host removed it from the pickers without a reload, and Speaker 1 moved to Coach.

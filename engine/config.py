@@ -195,6 +195,11 @@ def load_voice_catalog(
     """Built-in voices (voices.yaml) plus the user's custom cloned voices (data/voices/custom).
     `include_hidden=False` leaves out voices the owner hid in the Voice Studio (public app)."""
     cat = VoiceCatalog.model_validate(_read_yaml(path or CONFIG_DIR / "voices.yaml"))
+    if not include_hidden:  # built-in voices hidden in the Voice Studio
+        from engine.voice_library import hidden_builtins
+
+        hidden = hidden_builtins()
+        cat.voices = [v for v in cat.voices if v.voice_id not in hidden]
     if include_custom:
         from engine.voices_custom import catalog_entries
 
