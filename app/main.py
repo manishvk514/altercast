@@ -86,6 +86,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if os.environ.get("LCV_SKIP_MODELS") != "1":
         manager.load_models()
     _start_demo_sync()
+    _start_inbox()
     watcher = asyncio.create_task(
         update_watcher(ROOT, manager.is_idle, lambda m: print(f">>> {m}", flush=True))
     )
@@ -143,6 +144,27 @@ def _start_demo_sync() -> None:
         lib.on_change[:] = [manager.demo.kick]
         threading.Thread(target=manager.demo.loop, daemon=True, name="demo-sync").start()
         print(f">>> demo page sync on ({manager.demo.status()['where']})", flush=True)
+
+
+def _start_inbox() -> None:
+    """In the Voice Studio: train recordings dropped into the library's inbox/ (voice_inbox.py)."""
+    from engine.voice_inbox import Inbox, InboxTrainer
+
+    lib = manager.library
+    if not (lib.enabled and lib.role == "studio") or manager.models is None:
+        return
+
+    def build(name: str, recording: Path) -> dict[str, Any]:
+        def report(stage: str, frac: float, msg: str) -> None:
+            manager.inbox.current = f"{name}: {stage} {round(100 * frac)}% {msg}"[:200]
+
+        res = voices_pro.build_pro_voice(name, recording, manager.models, report)
+        manager.library.publish(str(res["voice_id"]))  # saved and In app → app + demo follow
+        return dict(res)
+
+    manager.inbox = InboxTrainer(Inbox(lib.backend), build)
+    threading.Thread(target=manager.inbox.loop, daemon=True, name="voice-inbox").start()
+    print(">>> voice inbox on (library inbox/ is trained automatically)", flush=True)
 
 
 def _start_library() -> str:
@@ -553,8 +575,9 @@ class VoiceSettingsIn(BaseModel):
 def voice_library() -> dict[str, object]:
     """Where voices are kept, this server's role, and every custom voice with keep/hide state."""
     demo = manager.demo.status() if manager.demo else None
+    inbox = manager.inbox.status() if manager.inbox else None
     return {**manager.library.status(), "voices": manager.library.listing(),
-            "studio": manager.studio, "demo": demo}  # fmt: skip
+            "studio": manager.studio, "demo": demo, "inbox": inbox}  # fmt: skip
 
 
 @app.post("/api/voices/library/sync")

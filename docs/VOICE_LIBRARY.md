@@ -78,3 +78,11 @@ points at the same library — the voices follow.
 | `LCV_DEMO_SPACE` | variable, Studio, optional | demo page Space (default `<owner>/altercast-demo`) or `dir:/path` |
 | `LCV_DEMO_SYNC` | variable, Studio, optional | `0` stops the demo page from following the library |
 | `LCV_VOICES_DIR` | variable, optional | this server's working copy of the voices |
+
+## Voice inbox: drop recordings in and the Studio trains them
+Put `inbox/<stem>.mp3` (45 s – 15 min of one voice) and `inbox/<stem>.json` with
+`{"name": "…", "consent": true}` into the library dataset. Within about a minute the Voice Studio runs the
+same professional cloning as **Clone a voice → Professional**, saves the voice as **In app**, and
+removes the two files. The app and the demo page then follow on their own. A failed item stays, with
+`"error"` written into its note; to retry it, remove that field. The status is in `/api/voices/library` → `inbox`
+(`engine/voice_inbox.py`).

@@ -769,3 +769,6 @@ hosted engine as default.
   engine down → not added).
   Read access to the live demo Space was checked from here (clips: fox-cfb, 13 lines; nll-lacrosse, 20 lines).
   Writing to it happens only from the Studio.
+- **Voice inbox** (`engine/voice_inbox.py`): the Studio trains recordings found in the library's `inbox/` folder,
+  one at a time, using the normal professional cloning, and saves each as In app. This lets the voices be trained
+  without clicking in the private Studio. Tests: `tests/test_voice_inbox.py`.

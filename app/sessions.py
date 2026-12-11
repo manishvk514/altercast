@@ -166,6 +166,7 @@ class SessionManager:
         self.pending_reload = False  # keys were saved while a session ran: reload when it ends
         self.library = _make_library()  # permanent voice library (engine/voice_library.py)
         self.studio: dict[str, Any] = {}  # Voice Studio self set-up result (studio_setup.py)
+        self.inbox: Any = None  # voice inbox trainer (engine/voice_inbox.py), Studio only
         self.demo: Any = None  # recorded demo page voice sync (engine/demo_sync.py), Studio only
 
     @property
