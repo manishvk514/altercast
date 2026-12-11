@@ -257,7 +257,7 @@ function scheduleAll(){
   if(bg)startNode(bg,a.currentTime,t,bgGain,{spk:0});
   scheduleVoices();
 }
-async function play(){if(!$("loading").hidden)return;await ac().resume();await v.play();scheduleAll();}
+async function play(){if(!C||!$("loading").hidden)return;await ac().resume();await v.play();scheduleAll();}
 function pause(){v.pause();stopAll();}
 function toggle(){v.paused?play():pause();}
 function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));if(!v.paused)scheduleAll();lastCur=-2;tick();}
@@ -284,7 +284,7 @@ function pipe(l){
   $("pipe").innerHTML=cells.map(([h,b,e])=>`<div class="st ${l?"on":""}"><div class="eyebrow">${h}</div><b>${b}</b><em>${e}</em></div>`).join("");
 }
 let lastCur=-2;
-function tick(){
+function tick(){if(!C)return;
   if(!C)return;const t=v.currentTime;$("seek").value=t;$("time").textContent=`${fmt(t)} / ${fmt(C.duration)}`;
   let cur=-1;
   C.lines.forEach((l,i)=>{const d=mode==="orig"?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||l.end-l.start);

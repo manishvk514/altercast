@@ -863,3 +863,9 @@ hosted engine as default.
     and re-spoken.
   - Page playback with start/stop times recorded in Chromium: 0 overlaps from the start, and 0 after switching both
     speakers' voices at 3/9/14/20/26 s, on both clips.
+- Live checks after the switch:
+  - Both clips are listed and "Measured on this clip" is hidden.
+  - Captions show the right speaker and words, checked at 5 points per clip.
+  - 0 overlaps from the start and after voice switches.
+- Page fix: play and the caption refresh wait until a clip has loaded. Before, pressing play during the first load
+  raised an error.
