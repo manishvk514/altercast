@@ -1,5 +1,5 @@
 ---
-title: Altercast Demo
+title: Voice Changer App Demo
 emoji: 🎙️
 colorFrom: indigo
 colorTo: blue
@@ -9,9 +9,9 @@ pinned: false
 short_description: Sports commentary re-voiced in character voices, in sync
 ---
 
-# Altercast — live demo on a real broadcast
+# Voice Changer App — demo on a real broadcast
 
-A real sports broadcast (CC BY), re-voiced by the Altercast engine: speech-to-text, speaker detection,
+A real sports broadcast (CC BY), re-voiced by the app: speech-to-text, speaker detection,
 emotion, and a new character voice per commentator, timed to the picture with the crowd kept.
 Switch between the original commentary and the new voices, and pick a voice for each commentator.
 

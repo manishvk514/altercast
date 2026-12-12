@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Altercast Live Demo</title>
+<title>Voice Changer App — Demo</title>
 <meta name="description" content="Real sports broadcasts re-voiced in character voices: each commentator gets their own voice, switchable live, in sync with the picture.">
-<meta property="og:title" content="Altercast — character voices on a real broadcast">
+<meta property="og:title" content="Voice Changer App — character voices on a real broadcast">
 <meta property="og:description" content="Pick a clip, pick a voice for each commentator, switch while it plays.">
 <meta property="og:image" content="og.png">
 <link rel="icon" href="mark.svg">
@@ -111,12 +111,12 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><img src="mark.svg" alt="">altercast</div>
+    <div class="brand"><img src="mark.svg" alt="">Voice Changer App <span style="font-weight:600;opacity:.55">— Demo</span></div>
     <div class="pill" id="badge"><span class="dot"></span><b>Recorded demo</b> · real broadcast, processed by the engine at live speed</div>
   </header>
 
   <h1 id="title">Real commentary. <span>Your characters.</span></h1>
-  <p class="lede" id="intro">Pick a clip. Altercast hears each line, works out which commentator said it and how excited they are, and speaks it again in the character voice you choose for that commentator — in time with the picture. Change voices while it plays.</p>
+  <p class="lede" id="intro">Pick a clip. The app hears each line, works out which commentator said it and how excited they are, and speaks it again in the character voice you choose for that commentator — in time with the picture. Change voices while it plays.</p>
 
   <div id="clipsBox"><div class="eyebrow" style="margin-bottom:6px">Choose a clip</div>
   <div class="clips" id="clips"></div></div>
@@ -174,10 +174,10 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
   <section class="panel sec" id="howBox">
     <h2>How it works</h2>
     <p class="note">① Speech-to-text turns each phrase into words as soon as the commentator pauses. ② A voice fingerprint decides Speaker 1 or Speaker 2 — found automatically, no setup. ③ Loudness, pitch and pace give the mood: calm, neutral, excited or peak. ④ The line is spoken again in that commentator's character voice, fitted to its moment. The viewer watches a few seconds behind live so the new voice lands with the picture; the original can stay underneath, or be replaced by the crowd only.</p>
-    <p class="note">This page replays one real run of the engine on each clip, so it never waits for a server. The same engine runs live in the Altercast app and Chrome extension.</p>
+    <p class="note">This page replays one real run of the engine on each clip, so it never waits for a server. The same engine runs live in the full app.</p>
   </section>
 
-  <footer id="footer"><span>Altercast — Live Character Voice</span></footer>
+  <footer id="footer"><span>Voice Changer App — Demo</span></footer>
 </div>
 
 <script>
@@ -299,7 +299,7 @@ function tick(){if(!C)return;
     $("capWho").className="chip k"+l.speaker;$("capWho").textContent=own?(mode==="orig"&&!skip().has(l.speaker)?`${SN(l.speaker)} · original`:SN(l.speaker)):(S.caption_details?`${SN(l.speaker)} → ${NAME[sel[l.speaker]]}`:`${SN(l.speaker)} · ${NAME[sel[l.speaker]]}`);$("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;
     if(!S.caption)$("cap").style.opacity=0;}
   else $("cap").style.opacity=0;
-  $("live").innerHTML=`<span class="chip">${mode==="orig"?"ORIGINAL":"ALTERCAST"}</span>`;
+  $("live").innerHTML=`<span class="chip">${mode==="orig"?"ORIGINAL":"CHARACTER VOICES"}</span>`;
 }
 function stats(){
   const n1=C.lines.filter(l=>l.speaker===1).length,n2=C.lines.filter(l=>l.speaker===2).length,E=C.engine||{};
@@ -320,7 +320,7 @@ document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["BUTTON","INPUT"]
 setInterval(()=>{if(!C||v.paused)return;tick();if(ctx&&Math.abs((ctx.currentTime-startAt)-v.currentTime)>0.15)scheduleAll();},150);
 function credit(){
   if(!C)return;const el=$("credit");el.classList.toggle("short",S.credit!=="full");
-  el.innerHTML=S.credit==="full"?`Clip: <b>${C.title}</b> — ${C.credit}. Licence: ${C.license}. <a href="${C.source_url}" target="_blank" rel="noreferrer">Source</a>. ${C.note||""} Voices replaced by Altercast.`
+  el.innerHTML=S.credit==="full"?`Clip: <b>${C.title}</b> — ${C.credit}. Licence: ${C.license}. <a href="${C.source_url}" target="_blank" rel="noreferrer">Source</a>. ${C.note||""} Voices replaced by the app.`
     :`Footage: ${C.credit.split(" (")[0].split(",")[0]}, via Wikimedia Commons (<a href="${C.source_url}" target="_blank" rel="noreferrer">${C.license}</a>).`;
 }
 const visible=()=>LIST.filter(c=>S.clips[c.id]!==false);

@@ -869,3 +869,8 @@ hosted engine as default.
   - 0 overlaps from the start and after voice switches.
 - Page fix: play and the caption refresh wait until a clip has loaded. Before, pressing play during the first load
   raised an error.
+
+## 2026-12-12 — Demo page: neutral name
+- Client demo page renamed to "Voice Changer App — Demo": title, share title, header, intro, live chip ("CHARACTER VOICES"), credit line, hidden how/footer text, Space card.
+- Altercast "A" logo replaced by a neutral waveform icon; share image (og.png) redrawn without the brand.
+- Not changed yet: page colours/fonts, Space URL (`altercast-demo`), public app and Studio names.
