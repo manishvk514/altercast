@@ -1,7 +1,8 @@
 """Keep the recorded demo page's voices in step with the voice library (one place to control).
 
-The demo (`<owner>/altercast-demo`, a static Space) plays pre-made audio: every line of every clip
-spoken in every voice. Its built-in voices stay as they are. Cloned voices follow the library:
+The demo (`<owner>/voice-changer-app-demo`, a static Space) plays pre-made audio: every line of
+every clip spoken in every voice. Its built-in voices stay as they are.
+Cloned voices follow the library:
 
 * a voice set to **In app** in the Voice Studio is spoken on every line of every demo clip (same
   emotion and slot fitting as demo/build_clip.py) and added to the demo's voice pickers;
@@ -13,8 +14,8 @@ access: a check every few minutes and right after every change in the Studio. Ea
 changed in one commit. A voice is only added when every line came out in that voice (never the
 offline stand-in voice); otherwise it is tried again on the next round.
 
-`LCV_DEMO_SPACE` names the demo Space (default `<owner>/altercast-demo`; `dir:/path` for a local
-folder, used by tests); `LCV_DEMO_SYNC=0` turns this off.
+`LCV_DEMO_SPACE` names the demo Space (default `<owner>/voice-changer-app-demo`;
+`dir:/path` for a local folder, used by tests); `LCV_DEMO_SYNC=0` turns this off.
 """
 
 from __future__ import annotations
@@ -113,7 +114,7 @@ def site_from_env() -> Site | None:
         owner = owner or os.environ.get("SPACE_AUTHOR_NAME", "")
         if not owner:
             return None
-        spec = f"{owner}/altercast-demo"
+        spec = f"{owner}/voice-changer-app-demo"
     return SpaceSite(spec, token)
 
 

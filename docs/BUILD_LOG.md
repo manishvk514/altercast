@@ -874,3 +874,4 @@ hosted engine as default.
 - Client demo page renamed to "Voice Changer App — Demo": title, share title, header, intro, live chip ("CHARACTER VOICES"), credit line, hidden how/footer text, Space card.
 - Altercast "A" logo replaced by a neutral waveform icon; share image (og.png) redrawn without the brand.
 - Not changed yet: page colours/fonts, Space URL (`altercast-demo`), public app and Studio names.
+- Demo Space renamed `manishvk18/altercast-demo` → `manishvk18/voice-changer-app-demo` (new link https://manishvk18-voice-changer-app-demo.static.hf.space). Code default for the demo Space updated; Studio variable `LCV_DEMO_SPACE` set to the new name.

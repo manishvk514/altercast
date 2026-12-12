@@ -1,6 +1,6 @@
 # Altercast recorded demo (one clip)
 
-Live: https://huggingface.co/spaces/manishvk18/altercast-demo
+Live: https://huggingface.co/spaces/manishvk18/voice-changer-app-demo
 
 - `match.html` + `render_match.js` — the animated match (Playwright renders frames → ffmpeg).
 - `data/scripts/demo_clip.yaml` — the commentary script; `scripts/make_synthetic_clip.py --script data/scripts/demo_clip.yaml --name demo_clip` makes the clip.

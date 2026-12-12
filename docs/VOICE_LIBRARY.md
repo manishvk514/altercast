@@ -60,7 +60,7 @@ its audio is kept, so showing it again is just as fast. The app always keeps at 
 one cannot be hidden. A session that is already running keeps the voices it started with.
 
 ## The recorded demo page follows the same switches
-The demo page (`<owner>/altercast-demo`) plays pre-made audio, so voices there are made ahead of
+The demo page (`<owner>/voice-changer-app-demo`) plays pre-made audio, so voices there are made ahead of
 time. The Voice Studio keeps it in step with the library (`engine/demo_sync.py`):
 - **In app** → the voice is spoken on every line of every demo clip (same emotion and slot fitting
   as `demo/build_clip.py`) and appears in the demo's voice pickers — usually within a few minutes.
@@ -69,7 +69,7 @@ time. The Voice Studio keeps it in step with the library (`engine/demo_sync.py`)
 - It checks right after every change and every 5 minutes; **Voice Library → Update demo now** runs
   it at once and shows progress. A voice is added only if every line came out in that voice (never
   the offline stand-in); otherwise it is retried on the next round and the problem is shown.
-- `LCV_DEMO_SPACE` (default `<owner>/altercast-demo`, or `dir:/path`) and `LCV_DEMO_SYNC=0` (off).
+- `LCV_DEMO_SPACE` (default `<owner>/voice-changer-app-demo`, or `dir:/path`) and `LCV_DEMO_SYNC=0` (off).
   The Studio's `HF_TOKEN` must be able to write to the demo Space (a write token on the same
   account can).
 
@@ -89,7 +89,7 @@ points at the same library — the voices follow.
 | `HF_TOKEN` | secret, both Spaces | Hugging Face **write** token (stores the library) |
 | `LCV_ROLE` | variable | `studio` (Voice Studio), `app` (default on a Space with a library), `all` (local dev) |
 | `LCV_VOICE_LIBRARY` | variable, optional | `owner/name` dataset (default `<space owner>/altercast-voices`) or `dir:/path` |
-| `LCV_DEMO_SPACE` | variable, Studio, optional | demo page Space (default `<owner>/altercast-demo`) or `dir:/path` |
+| `LCV_DEMO_SPACE` | variable, Studio, optional | demo page Space (default `<owner>/voice-changer-app-demo`) or `dir:/path` |
 | `LCV_DEMO_SYNC` | variable, Studio, optional | `0` stops the demo page from following the library |
 | `LCV_VOICES_DIR` | variable, optional | this server's working copy of the voices |
 
