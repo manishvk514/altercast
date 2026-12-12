@@ -65,28 +65,23 @@ video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
 .seg{display:flex;flex-wrap:wrap;background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px}
 .seg button{border:0;background:transparent;border-radius:11px;padding:8px 12px;font-weight:600;font-size:13.5px;color:var(--muted)}
 .seg button[aria-pressed=true]{background:var(--grad);color:#fff}
-.voices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:560px){.voices{grid-template-columns:1fr}}
-.vbox{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.vbox .lab{font-size:12.5px;margin-bottom:7px;display:flex;justify-content:space-between;gap:6px}
-.vbox .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.vbox button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 9px;font-size:13px;text-align:left}
-.vbox button small{display:block;color:var(--muted);font-size:11px}
-.vbox button[aria-pressed=true]{border-color:var(--violet);background:rgba(124,92,255,.18)}
-.vbox.speaking{border-color:rgba(22,199,217,.55)}
-.talk{font:500 11px "JetBrains Mono",monospace;color:var(--aqua);visibility:hidden}
+.side{padding:14px;display:flex;flex-direction:column;gap:14px}
+.vbox{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:12px;transition:border-color .2s,box-shadow .2s,background .2s}
+.vbox .lab{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.vbox .lab b{font-size:14px}
+.vbox select{width:100%;appearance:none;-webkit-appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238B93A7' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 34px 10px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
+.vbox select:focus{outline:2px solid rgba(124,92,255,.6);outline-offset:1px}
+.vbox.k1.speaking{border-color:rgba(169,150,255,.8);box-shadow:0 0 0 3px rgba(169,150,255,.18);background:rgba(169,150,255,.08)}
+.vbox.k2.speaking{border-color:rgba(95,224,238,.8);box-shadow:0 0 0 3px rgba(95,224,238,.18);background:rgba(95,224,238,.07)}
+.talk{font:500 11px "JetBrains Mono",monospace;visibility:hidden;display:flex;align-items:center;gap:6px}
+.talk i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.k1 .talk{color:var(--s1)}.k2 .talk{color:var(--s2)}
 .vbox.speaking .talk{visibility:visible}
-/* pipeline */
-.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-@media(max-width:560px){.pipe{grid-template-columns:repeat(2,1fr)}}
-.st{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:62px;transition:border-color .2s,background .2s}
-.st .eyebrow{font-size:10px}
-.st b{display:block;font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st em{font:500 11px "JetBrains Mono",monospace;color:var(--aqua);font-style:normal}
-.st.on{border-color:rgba(124,92,255,.55);background:rgba(124,92,255,.10)}
+.side .seg{flex-direction:column}.side .seg button{text-align:left}
 /* transcript */
-.side{padding:14px;display:flex;flex-direction:column;gap:10px}
-.list{overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:620px;position:relative;padding-right:2px}
+.caps{margin-top:16px;padding:14px}
+.list{overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:300px;position:relative;padding-right:2px;margin-top:10px}
 .ln{border:1px solid var(--line);background:var(--raised);border-radius:14px;padding:9px 11px;cursor:pointer;opacity:.5;transition:opacity .2s,border-color .2s}
 .ln.done{opacity:.8}.ln.now{opacity:1;border-color:rgba(22,199,217,.6);box-shadow:0 0 0 1px rgba(22,199,217,.2)}
 .ln .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -139,31 +134,28 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
           <input class="seek" id="seek" type="range" min="0" max="60" step="0.05" value="0" aria-label="Seek">
           <span class="time" id="time">0:00 / 0:00</span>
         </div>
-        <div>
-          <div class="eyebrow" style="margin-bottom:6px">Sound</div>
-          <div class="seg" role="group" aria-label="Sound">
-            <button data-mode="orig" aria-pressed="false">Original commentary</button>
-            <button data-mode="over" aria-pressed="true">Character voices</button>
-            <button data-mode="crowd" aria-pressed="false">Character voices + crowd only</button>
-          </div>
-        </div>
-        <div>
-          <div class="eyebrow" style="margin-bottom:6px">Voices — change any time, even mid-sentence</div>
-          <div class="voices" id="voices"></div>
-        </div>
-        <div id="pipeBox">
-          <div class="eyebrow" style="margin-bottom:6px">What the engine is doing on this line</div>
-          <div class="pipe" id="pipe"></div>
-        </div>
       </div>
       <div class="credit" id="credit"></div>
     </div>
 
-    <aside class="panel side" id="transcript">
-      <div><h2>Who said what</h2><span class="note" style="margin:0">Every line the engine heard, with its speaker and mood. Click a line to jump to it.</span></div>
-      <div class="list" id="list"></div>
+    <aside class="panel side" id="voicePanel">
+      <div><h2>Character voices</h2><span class="note" style="margin:0">Pick a voice for each commentator. Change it any time, even while they speak.</span></div>
+      <div id="voices" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div id="soundBox">
+        <div class="eyebrow" style="margin-bottom:6px">Sound</div>
+        <div class="seg" role="group" aria-label="Sound">
+          <button data-mode="orig" aria-pressed="false">Original commentary</button>
+          <button data-mode="over" aria-pressed="true">Character voices</button>
+          <button data-mode="crowd" aria-pressed="false">Character voices + crowd only</button>
+        </div>
+      </div>
     </aside>
   </div>
+
+  <section class="panel caps" id="transcript">
+    <div><h2>Live captions</h2><span class="note" style="margin:0">Every line, who said it and the mood, as it plays. Click a line to jump to it.</span></div>
+    <div class="list" id="list"></div>
+  </section>
 
   <section class="panel sec" id="statsBox">
     <h2>Measured on this clip</h2>
@@ -184,11 +176,15 @@ footer{margin-top:20px;color:var(--muted);font-size:13px;display:flex;gap:14px;f
 const BUILTIN=[["am_adam","Hype Host","energetic"],["bm_george","The Veteran","warm, measured"],["am_michael","Coach","steady analyst"],["af_bella","Spark","bright, playful"]];
 let VOICES=BUILTIN,NAME={};
 const DEFAULT={1:"am_adam",2:"af_bella",3:"bm_george"};
-const ROLE=k=>(C.speaker_names&&C.speaker_names[k])||"";
-const SN=k=>{if(skip().has(k))return `${ROLE(k)||"Speaker"} (original voice)`;const r=ROLE(k);return `Speaker ${SPKV().indexOf(k)+1}`+(r?` · ${r}`:"");};
+// Plain names only: "Commentator 1/2"; voices shown as "Male 1", "Female 1"… (labels.json, voice id -> label).
+const SN=k=>`Commentator ${k}`;
+let LABELS={};
+const LBL=(id,i)=>LABELS[id]||`Voice ${i+1}`;
+const ORDER=x=>{const m=/^(Male|Female) (\d+)$/.exec(x[1]);return m?(m[1]==="Male"?0:100)+(+m[2]):500;};
 // voices offered on this page = the clip's voice list (kept in step with the Voice Library by the Studio)
-function pickVoices(list,ready){return (list||[]).filter(x=>C.lines[0].voices[x[0]]&&(!ready||ready(x[0])));}
-function fixSel(){let moved=false;SPKV().forEach((k,i)=>{if(!NAME[sel[k]]){sel[k]=VOICES[i%VOICES.length][0];moved=true;}});return moved;}
+function pickVoices(list,ready){return (list||[]).filter(x=>C.lines[0].voices[x[0]]&&(!ready||ready(x[0]))).map((x,i)=>[x[0],LBL(x[0],i)]).sort((a,b)=>ORDER(a)-ORDER(b)||a[1].localeCompare(b[1]));}
+function defaults(){const m=VOICES.find(x=>x[1].startsWith("Male"))||VOICES[0],f=VOICES.find(x=>x[1].startsWith("Female"))||VOICES[1%VOICES.length];return {1:m[0],2:f[0],3:(VOICES[2]||m)[0]};}
+function fixSel(){let moved=false;const d=defaults();SPKV().forEach(k=>{if(!NAME[sel[k]]){sel[k]=d[k]||VOICES[0][0];moved=true;}});return moved;}
 const SPK=()=>Array.from({length:C.speakers},(_,i)=>i+1);
 const $=id=>document.getElementById(id);
 const v=$("v");
@@ -208,17 +204,20 @@ async function openClip(id){
   stopAll();v.pause();$("big").hidden=false;$("loading").hidden=false;C=null;
   document.querySelectorAll(".clipcard").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json?t="+Date.now(),{cache:"no-store"})).json();
-  const BY={"Play-by-play":"am_adam","Analyst":"am_michael","Referee":"bm_george"};VOICES=pickVoices(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
-  sel={...DEFAULT};for(const [k,n] of Object.entries(C.speaker_names||{}))if(BY[n])sel[k]=BY[n];Object.assign(sel,C.default_voices||{});fixSel();v.src=clipBase+"video.mp4";$("seek").max=C.duration;
+  VOICES=pickVoices(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
+  sel=defaults();fixSel();v.src=clipBase+"video.mp4";$("seek").max=C.duration;
   credit();
-  buildVoices();buildList();stats();tick();
-  bufs={};const jobs=[loadBuf(clipBase+"original.mp3").then(b=>bufs.original=b),loadBuf(clipBase+"crowd.mp3").then(b=>bufs.crowd=b)];
+  buildVoices();buildList();tick();
+  bufs={};const jobs=[loadBuf(clipBase+"original.mp3").then(b=>bufs.original=b),loadBuf(clipBase+"crowd.mp3").then(b=>bufs.crowd=b),
+    new Promise(r=>{if(v.readyState>=4)return r();v.addEventListener("canplaythrough",r,{once:true});setTimeout(r,10000);})]; // video buffered too
   for(const l of C.lines)for(const [vid,info] of Object.entries(l.voices))jobs.push(loadBuf(clipBase+info.file).then(b=>bufs[l.id+"|"+vid]=b));
   await Promise.all(jobs);$("loading").hidden=true;
 }
 
 function stopAll(){srcs.forEach(s=>{try{s.node.stop()}catch(e){}});srcs=[];}
-function stopSpeaker(k){srcs=srcs.filter(s=>{if(s.spk===k){try{s.node.stop()}catch(e){}return false}return true});}
+// switching voice: fade the old one out over 40 ms (no click), keep everything else playing
+function stopSpeaker(k){const now=ac().currentTime;srcs=srcs.filter(s=>{if(s.spk!==k)return true;
+  try{if(s.g){s.g.gain.cancelScheduledValues(now);s.g.gain.setValueAtTime(s.g.gain.value,now);s.g.gain.linearRampToValueAtTime(0,now+0.04);}s.node.stop(now+0.05);}catch(e){}return false;});}
 function startNode(buf,when,offset,gainNode,meta){
   const n=ac().createBufferSource();n.buffer=buf;n.connect(gainNode);
   n.start(when,Math.max(0,offset));srcs.push({node:n,...meta});return n;
@@ -235,8 +234,10 @@ function scheduleVoices(only){
     if(until<=t)return;
     const when=startAt+l.start,end=startAt+until;
     const g=ac().createGain();g.connect(ac().destination);
-    g.gain.setValueAtTime(1,Math.max(now,end-0.08));g.gain.linearRampToValueAtTime(0,Math.max(now,end));
-    const n=when<now?startNode(buf,now,now-when,g,{spk:l.speaker}):startNode(buf,when,0,g,{spk:l.speaker});
+    const mid=when<now; // joining a line already under way (voice switched mid-sentence): fade in over 40 ms
+    if(mid){g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+0.04);}
+    g.gain.setValueAtTime(1,Math.max(now+0.04,end-0.08));g.gain.linearRampToValueAtTime(0,Math.max(now+0.05,end));
+    const n=mid?startNode(buf,now,now-when,g,{spk:l.speaker,g}):startNode(buf,when,0,g,{spk:l.speaker,g});
     n.stop(Math.max(now,end)+0.01);
   });
 }
@@ -247,41 +248,37 @@ function scheduleAll(){
   // character. (If a speaker is kept in their own voice, the original plays, ducked under the characters.)
   const keepOwn=mode==="over"&&skip().size>0;
   const bg=mode==="orig"||keepOwn?bufs.original:(bufs.crowd||bufs.original);
-  const base=mode==="orig"?1:keepOwn?0.32:0.9;
-  bgGain.gain.setValueAtTime(base,a.currentTime);
+  duck(true);
+  if(bg)startNode(bg,a.currentTime,t,bgGain,{spk:0});
+  scheduleVoices();
+}
+function duck(fresh){
+  const a=ac(),keepOwn=mode==="over"&&skip().size>0,base=mode==="orig"?1:keepOwn?0.32:0.9;
+  if(fresh)bgGain.gain.setValueAtTime(base,a.currentTime);
+  else{bgGain.gain.cancelScheduledValues(a.currentTime);bgGain.gain.setValueAtTime(bgGain.gain.value,a.currentTime);bgGain.gain.setTargetAtTime(base,a.currentTime,0.05);}
   if(mode==="over"){ // lower the bed a little more while a character speaks
     C.lines.forEach((l,i)=>{const own=skip().has(l.speaker);const room=(i+1<C.lines.length?C.lines[i+1].start:C.duration)-l.start;
       const d=Math.min(room,own?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||0));const s=startAt+l.start,e=s+d;
       if(e<a.currentTime)return;bgGain.gain.setTargetAtTime(own?1:keepOwn?0.16:0.6,Math.max(a.currentTime,s-0.05),0.06);bgGain.gain.setTargetAtTime(base,Math.max(a.currentTime,e),0.15);});
   }
-  if(bg)startNode(bg,a.currentTime,t,bgGain,{spk:0});
-  scheduleVoices();
 }
 async function play(){if(!C||!$("loading").hidden)return;await ac().resume();await v.play();scheduleAll();}
 function pause(){v.pause();stopAll();}
 function toggle(){v.paused?play():pause();}
 function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));if(!v.paused)scheduleAll();lastCur=-2;tick();}
-function setVoice(k,vid){sel[k]=vid;buildVoices();if(!v.paused){if(mode==="over")scheduleAll();else{stopSpeaker(k);scheduleVoices(k);}}lastCur=-2;tick();}
+function setVoice(k,vid){sel[k]=vid;if(!v.paused&&mode!=="orig"){stopSpeaker(k);scheduleVoices(k);duck();}lastCur=-2;tick();}
 
 function buildVoices(){
-  $("voices").innerHTML=SPKV().map(k=>`<div class="vbox" id="vb${k}"><div class="lab"><b class="who k${k}">${SN(k)} speaks as</b><span class="talk">● speaking</span></div><div class="opts">${
-    VOICES.map(([id,n,d])=>`<button data-k="${k}" data-v="${id}" aria-pressed="${sel[k]===id}">${n}<small>${d}</small></button>`).join("")}</div></div>`).join("");
-  $("voices").querySelectorAll("button").forEach(b=>b.onclick=()=>setVoice(+b.dataset.k,b.dataset.v));
+  $("voices").innerHTML=SPKV().map(k=>`<div class="vbox k${k}" id="vb${k}"><div class="lab"><b class="who k${k}">${SN(k)}</b><span class="talk"><i></i>speaking</span></div>
+    <select data-k="${k}" aria-label="Voice for ${SN(k)}">${VOICES.map(([id,n])=>`<option value="${id}"${sel[k]===id?" selected":""}>${n}</option>`).join("")}</select></div>`).join("");
+  $("voices").querySelectorAll("select").forEach(el=>el.onchange=()=>setVoice(+el.dataset.k,el.value));
 }
 function buildList(){
   $("list").innerHTML=C.lines.map((l,i)=>`<div class="ln" id="ln${i}" data-t="${l.start}">
     <div class="top"><span class="who k${l.speaker}">${SN(l.speaker)}</span><span class="tm">${fmt(l.start)}–${fmt(l.end)}</span></div>
     <div class="t">${l.text}</div>
-    <div class="tags"><span class="tag ${l.emotion}">${l.emotion}</span><span class="tag" data-voice="${l.speaker}">${skip().has(l.speaker)?"original voice":"voiced as "+NAME[sel[l.speaker]]}</span>${l.stages.text!=null?`<span class="tag">words in ${l.stages.text.toFixed(1)} s</span>`:""}</div></div>`).join("");
+    <div class="tags"><span class="tag ${l.emotion}">${l.emotion}</span></div></div>`).join("");
   $("list").querySelectorAll(".ln").forEach(el=>el.onclick=()=>{v.currentTime=+el.dataset.t;if(!v.paused)scheduleAll();else play();});
-}
-function pipe(l){
-  const s=l?l.stages:{};const x=(k)=>s[k]!=null?`+${s[k].toFixed(2)} s`:"";
-  const cells=l?[["Heard","line ends "+fmt(l.end),"segmented"],["Words",`“${l.text.split(" ").slice(0,4).join(" ")}…”`,x("text")],
-    ["Who",SN(l.speaker),x("speaker")],["Mood",l.emotion+(l.arousal>0.6?" ↑":""),x("emotion")],
-    ["New voice",mode==="orig"?"(original playing)":skip().has(l.speaker)?"(kept original)":NAME[sel[l.speaker]],x("voice")]]
-    :[["Heard","—",""],["Words","—",""],["Who","—",""],["Mood","—",""],["New voice","—",""]];
-  $("pipe").innerHTML=cells.map(([h,b,e])=>`<div class="st ${l?"on":""}"><div class="eyebrow">${h}</div><b>${b}</b><em>${e}</em></div>`).join("");
 }
 let lastCur=-2;
 function tick(){if(!C)return;
@@ -289,14 +286,13 @@ function tick(){if(!C)return;
   let cur=-1;
   C.lines.forEach((l,i)=>{const d=mode==="orig"?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||l.end-l.start);
     const end=l.start+Math.max(d,0.6);if(t>=l.start&&t<end)cur=i;
-    const el=$("ln"+i);el.classList.toggle("now",i===cur);el.classList.toggle("done",t>=end&&i!==cur);
-    el.querySelector("[data-voice]").textContent=mode==="orig"||skip().has(l.speaker)?"original voice":"voiced as "+NAME[sel[l.speaker]];});
-  SPK().forEach(k=>$("vb"+k)?.classList.toggle("speaking",cur>=0&&C.lines[cur].speaker===k&&mode!=="orig"));
-  if(cur!==lastCur){lastCur=cur;pipe(cur>=0?C.lines[cur]:null);
+    const el=$("ln"+i);el.classList.toggle("now",i===cur);el.classList.toggle("done",t>=end&&i!==cur);});
+  SPK().forEach(k=>$("vb"+k)?.classList.toggle("speaking",cur>=0&&C.lines[cur].speaker===k));
+  if(cur!==lastCur){lastCur=cur;
     if(cur>=0){const el=$("ln"+cur),L=$("list");if(el.offsetTop<L.scrollTop||el.offsetTop+el.offsetHeight>L.scrollTop+L.clientHeight)L.scrollTo({top:el.offsetTop-8,behavior:"smooth"});}}
   if(cur>=0){const l=C.lines[cur];$("cap").style.opacity=1;
     const own=mode==="orig"||skip().has(l.speaker);
-    $("capWho").className="chip k"+l.speaker;$("capWho").textContent=own?(mode==="orig"&&!skip().has(l.speaker)?`${SN(l.speaker)} · original`:SN(l.speaker)):(S.caption_details?`${SN(l.speaker)} → ${NAME[sel[l.speaker]]}`:`${SN(l.speaker)} · ${NAME[sel[l.speaker]]}`);$("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;
+    $("capWho").className="chip k"+l.speaker;$("capWho").textContent=SN(l.speaker);$("capMood").className="chip "+l.emotion;$("capMood").textContent=l.emotion;$("capTxt").textContent=l.text;
     if(!S.caption)$("cap").style.opacity=0;}
   else $("cap").style.opacity=0;
   $("live").innerHTML=`<span class="chip">${mode==="orig"?"ORIGINAL":"CHARACTER VOICES"}</span>`;
@@ -312,12 +308,15 @@ v.addEventListener("play",()=>{$("big").hidden=true;$("pi").innerHTML='<path d="
 v.addEventListener("pause",()=>{$("pi").innerHTML='<path d="M8 5v14l11-7z"/>';stopAll();});
 v.addEventListener("ended",()=>{stopAll();$("big").hidden=false;});
 v.addEventListener("timeupdate",tick);
+// video stalls to buffer: freeze the sound with it (no restart, no jump), and carry on together
+v.addEventListener("waiting",()=>{if(ctx&&ctx.state==="running"&&!v.paused)ctx.suspend();});
+v.addEventListener("playing",()=>{if(ctx&&ctx.state==="suspended")ctx.resume().then(()=>{if(Math.abs((ctx.currentTime-startAt)-v.currentTime)>0.15)scheduleAll();});});
 $("seek").oninput=e=>{v.currentTime=+e.target.value;tick();};
 v.addEventListener("seeked",()=>{if(!v.paused)scheduleAll();lastCur=-2;tick();});
 $("big").onclick=play;$("play").onclick=toggle;
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["BUTTON","INPUT"].includes(e.target.tagName)){e.preventDefault();toggle();}});
-setInterval(()=>{if(!C||v.paused)return;tick();if(ctx&&Math.abs((ctx.currentTime-startAt)-v.currentTime)>0.15)scheduleAll();},150);
+setInterval(()=>{if(!C||v.paused)return;tick();if(ctx&&ctx.state==="running"&&v.readyState>=3&&Math.abs((ctx.currentTime-startAt)-v.currentTime)>0.25)scheduleAll();},150);
 function credit(){
   if(!C)return;const el=$("credit");el.classList.toggle("short",S.credit!=="full");
   el.innerHTML=S.credit==="full"?`Clip: <b>${C.title}</b> — ${C.credit}. Licence: ${C.license}. <a href="${C.source_url}" target="_blank" rel="noreferrer">Source</a>. ${C.note||""} Voices replaced by the app.`
@@ -326,13 +325,12 @@ function credit(){
 const visible=()=>LIST.filter(c=>S.clips[c.id]!==false);
 function renderClips(){
   const vis=visible();$("clipsBox").hidden=vis.length<2;
-  $("clips").innerHTML=vis.map(c=>`<button class="clipcard" data-id="${c.id}" aria-pressed="${C&&C.id===c.id}"><img src="clips/${c.id}/poster.jpg" alt=""><span><b>${c.title}</b><small>${c.sport} · ${Math.round(c.duration)} s</small></span></button>`).join("");
+  $("clips").innerHTML=vis.map(c=>`<button class="clipcard" data-id="${c.id}" aria-pressed="${C&&C.id===c.id}"><img src="clips/${c.id}/poster.jpg" alt=""><span><b>${c.title}</b><small>${c.sport} · ${Math.floor(c.duration)} s</small></span></button>`).join("");
   $("clips").querySelectorAll(".clipcard").forEach(b=>b.onclick=()=>openClip(b.dataset.id));
 }
 function applySettings(){
   const on=(id,x)=>{const e=$(id);if(e)e.hidden=!x;};
-  on("badge",S.badge);on("intro",S.intro);on("pipeBox",S.pipeline);on("transcript",S.transcript);on("statsBox",S.stats);on("howBox",S.how);on("footer",S.footer);
-  $("grid").classList.toggle("solo",!S.transcript);
+  on("badge",S.badge);on("intro",S.intro);on("transcript",S.transcript);on("statsBox",S.stats);on("howBox",S.how);on("footer",S.footer);
   const modes=Object.keys(SDEF.modes).filter(m=>(S.modes||SDEF.modes)[m]!==false);
   document.querySelectorAll("[data-mode]").forEach(b=>b.hidden=!modes.includes(b.dataset.mode));
   document.querySelector(".seg").parentElement.hidden=modes.length<2;
@@ -346,7 +344,8 @@ async function loadSettings(){
     const N=r.ok?{...SDEF,...(await r.json())}:{...SDEF};
     if(JSON.stringify(N)!==JSON.stringify(S)){S=N;applySettings();}}catch(e){}
 }
-Promise.all([fetch("clips.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()),loadSettings()]).then(([list])=>{
+Promise.all([fetch("clips.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()),loadSettings(),
+  fetch("labels.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(x=>LABELS=x).catch(()=>{})]).then(([list])=>{
   LIST=list;applySettings();const vis=visible().length?visible():list;
   const want=new URLSearchParams(location.search).get("clip");openClip(vis.find(c=>c.id===want)?.id||vis[0].id);
 });

@@ -875,3 +875,11 @@ hosted engine as default.
 - Altercast "A" logo replaced by a neutral waveform icon; share image (og.png) redrawn without the brand.
 - Not changed yet: page colours/fonts, Space URL (`altercast-demo`), public app and Studio names.
 - Demo Space renamed `manishvk18/altercast-demo` → `manishvk18/voice-changer-app-demo` (new link https://manishvk18-voice-changer-app-demo.static.hf.space). Code default for the demo Space updated; Studio variable `LCV_DEMO_SPACE` set to the new name.
+
+## 2026-12-12 — Demo page: new layout, Male/Female labels, two new ≤60 s clips
+- Layout: character voices (dropdown per commentator) beside the player; live captions list below; engine breakdown removed.
+- Names: "Commentator 1/2" only (no role); voices "Male 1–3 / Female 1–2" from `demo/site/labels.json` (voice id → label; pitch check: Ezra 171 Hz, Milo 148, Rowan 154 → male; Nova 203, Skye 228 → female). No voice descriptions ("pro clone") or real names on the page.
+- Switching: old voice fades out / new voice fades in over 40 ms; crowd bed no longer restarts on a switch; sound freezes with the video while it buffers.
+- Clips (live order): `nll-lacrosse-3` (first 59.5 s of the 76 s clip, 18 lines, 9 + 9, Commentator 2 at 1.5 s) and `fox-cfb-3` (57.9 s, 16 lines: three stretches of the full FOX broadcast joined — 32.80–38.80, 46.70–64.66, 69.02–101.92 s — cutting out the two stadium-announcer calls; Commentator 2 speaks first).
+- FOX speakers: ECAPA references from the full broadcast (C1 70–95.5 s, C2 96.5–101.5 s, announcer 3 stretches); all sentences ≥0.15 margin except "It's the old swinging gate." (0.08, continuous with C2). "There he is." kept with C2 (no pause before C2's next words).
+- Checks (scratchpad qa3/, live site): 170 voice files back-transcribed with Whisper large-v3 — FOX mean WER 6.1 %, lacrosse 3.5 %, differences are name spellings/number formats; every voice fits its slot (min gap 0.03 s); 0 overlaps from start and with a voice switch mid-line on every line; highlight and caption right on 68/68 line checks; live real-time play with 6 switches per clip: 0 overlaps, bed started once, drift ≤ 0.007 s.
