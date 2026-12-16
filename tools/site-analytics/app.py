@@ -271,7 +271,11 @@ def tracker_js() -> Response:
 def health() -> PlainTextResponse:
     geo = "yes" if _db("city") and _db("asn") else "no"
     saving = "yes" if state["scheduler"] else "no"
-    return PlainTextResponse(f"ok\nlocation lookup: {geo}\nsaving to dataset: {saving}")
+    tok = "yes" if TOKEN else "no"
+    return PlainTextResponse(
+        f"ok\nlocation lookup: {geo}\nsaving to dataset: {saving}\n"
+        f"HF_TOKEN secret found: {tok}\nstorage: {state['storage']}"
+    )
 
 
 # ---------------------------------------------------------------- dashboard
