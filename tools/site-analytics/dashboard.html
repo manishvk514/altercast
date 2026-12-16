@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site analytics</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141822;--raised:#1b2030;--ink:#e8eaf0;--muted:#8b93a7;--line:rgba(255,255,255,.08);--acc:#8ab4ff;--good:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Inter,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}a{color:var(--acc)}
+.muted{color:var(--muted)}.small{font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card b{display:block;font-size:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
+tr.s{cursor:pointer}tr.s:hover{background:rgba(255,255,255,.03)}
+.who{font-weight:700}.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:1px 8px;margin:2px 3px 0 0}
+.tl{margin:4px 0 8px;padding:10px 12px;background:var(--raised);border-radius:10px;font:12.5px/1.6 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
+.tl .t{color:var(--muted);display:inline-block;width:58px}.tl .n{color:var(--acc)}
+.bar{height:6px;background:var(--raised);border-radius:3px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle}.bar i{display:block;height:100%;background:var(--good)}
+.warn{color:var(--warn)}
+@media(max-width:800px){.hide-s{display:none}}
+</style></head><body><div class="wrap">
+<header><div><h1>Site analytics</h1><div class="muted small" id="storage"></div></div>
+<div class="row small"><span class="muted" id="updated"></span><button id="refresh">Refresh</button><a href="/logout">Sign out</a></div></header>
+
+<div class="cards" id="cards"></div>
+
+<div class="panel"><h2>Make a personal link</h2>
+<div class="muted small" style="margin-bottom:8px">Send each person their own link. Their visits show their name here, also later visits from the same browser.</div>
+<div class="row"><select id="lkBase"></select><input id="lkName" placeholder="name, e.g. ace" style="width:160px">
+<input id="lkOut" readonly style="flex:1;min-width:260px"><button id="lkCopy">Copy</button></div></div>
+
+<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px">
+<h2 style="margin:0">Visits</h2>
+<div class="row small"><select id="fSite"><option value="">All pages</option></select>
+<input id="fWho" placeholder="search name, place…" style="width:170px">
+<label><input type="checkbox" id="fTest" checked> hide test visits</label></div></div>
+<table><thead><tr><th>When</th><th>Who</th><th>Where</th><th class="hide-s">Device</th><th>Page</th><th>Time</th><th>What they did</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="muted small" id="empty" style="padding:14px 0" hidden>No visits yet.</div></div>
+
+<p class="muted small">IP addresses are used once to find the place and are not stored. Places are approximate (city level). IP geolocation by <a href="https://db-ip.com">DB-IP</a>.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TEST=/^(test|me|claude|qa)/i;
+let ALL=[],OPEN=new Set();
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dur=s=>s<60?`${Math.round(s)} s`:s<3600?`${Math.floor(s/60)} min ${Math.round(s%60)} s`:`${(s/3600).toFixed(1)} h`;
+const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});};
+const ago=t=>{const s=(Date.now()-t)/1000;return s<90?"just now":s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
+const place=w=>w?[w.city,w.region,w.country].filter(Boolean).join(", "):"";
+function summary(s){
+  const ev=s.events,out=[];const clips={},voices=[];let plays=0,sounds=[],errors=0,lines=0;
+  for(const e of ev){const p=e.p||{};
+    if(e.n==="clip")clips[p.id]=clips[p.id]||{title:p.title||p.id,pct:0};
+    if(e.n==="progress"){clips[p.clip]=clips[p.clip]||{title:p.clip,pct:0};clips[p.clip].pct=Math.max(clips[p.clip].pct,+p.pct||0);}
+    if(e.n==="play")plays++;if(e.n==="voice")voices.push(`C${p.commentator}→${p.voice}`);if(e.n==="sound")sounds.push(p.mode);
+    if(e.n==="error")errors++;if(e.n==="line")lines++;}
+  for(const c of Object.values(clips))out.push(`<span class="tag">${esc(c.title)} <span class="bar"><i style="width:${c.pct}%"></i></span> ${c.pct}%</span>`);
+  if(plays)out.push(`<span class="tag">▶ ${plays} play${plays>1?"s":""}</span>`);
+  if(voices.length)out.push(`<span class="tag" title="${esc(voices.join(", "))}">${voices.length} voice change${voices.length>1?"s":""}</span>`);
+  if(sounds.length)out.push(`<span class="tag">sound: ${esc(sounds.join(" → "))}</span>`);
+  if(lines)out.push(`<span class="tag">${lines} caption click${lines>1?"s":""}</span>`);
+  const sc=ev.filter(e=>e.n==="scroll").map(e=>e.p.pct);if(sc.length)out.push(`<span class="tag">scrolled ${Math.max(...sc)}%</span>`);
+  const cl=ev.filter(e=>e.n==="click").length;if(cl)out.push(`<span class="tag">${cl} click${cl>1?"s":""}</span>`);
+  if(errors)out.push(`<span class="tag warn">${errors} page error${errors>1?"s":""}</span>`);
+  return out.join("")||'<span class="muted">opened only</span>';
+}
+function describe(e){const p=e.p||{};
+  switch(e.n){case"view":return`opened ${esc(p.path)}${p.ref?` (from ${esc(p.ref)})`:""}`;case"hb":return null;
+  case"clip":return`opened clip “${esc(p.title||p.id)}”`;case"play":return`play ${esc(p.clip||"")} at ${p.at??0} s`;case"pause":return`pause at ${p.at} s`;
+  case"seek":return`jumped to ${p.to} s`;case"voice":return`Commentator ${p.commentator} → ${esc(p.voice)} (at ${p.at} s)`;case"sound":return`sound: ${esc(p.mode)}`;
+  case"line":return`clicked caption at ${p.at} s`;case"progress":return`watched ${p.pct}% of ${esc(p.clip)}`;case"ended":return`watched to the end: ${esc(p.clip)}`;
+  case"scroll":return`scrolled ${p.pct}%`;case"click":return`clicked “${esc(p.el)}”${p.href?` → ${esc(p.href)}`:""}`;case"choose":return`chose “${esc(p.value)}” in ${esc(p.el)}`;
+  case"away":return"switched away from the tab";case"back":return"came back to the tab";case"leave":return`left (open ${dur(p.open_s||0)}, looked at it ${dur(p.seen_s||0)})`;
+  case"error":return`<span class="warn">page error: ${esc(p.msg)} ${esc(p.at)}</span>`;default:return`${esc(e.n)} ${esc(JSON.stringify(p))}`;}}
+function timeline(s){const t0=s.events.length?s.events[0].t:s.start;
+  const c=s.ctx||{},d=s.dev||{},w=s.where||{};
+  const head=`<div class="muted">${esc(place(w))}${w.network?` · network: ${esc(w.network)}`:""} · ${esc(d.browser)} on ${esc(d.os)}${d.model?` (${esc(d.model)})`:""} · screen ${esc(c.screen)} · window ${esc(c.window)} · ${esc(c.lang)} · ${esc(c.tz)}${c.ref?` · came from ${esc(c.ref)}`:""} · visitor ${esc(s.vid.slice(0,6))}, device ${esc(s.ip||"")}</div>`;
+  const rows=s.events.map(e=>{const x=describe(e);return x?`<div><span class="t">+${dur((e.t-t0)/1000)}</span><span class="n">${x}</span></div>`:""}).join("");
+  return head+rows;}
+function render(){
+  const site=$("fSite").value,q=$("fWho").value.toLowerCase(),hideT=$("fTest").checked;
+  const S=ALL.filter(s=>(!site||s.site===site)&&(!hideT||!TEST.test(s.who||""))&&(!q||[s.who,place(s.where),s.where?.network,s.site].join(" ").toLowerCase().includes(q)));
+  const people=new Set(S.map(s=>s.vid)),named=new Set(S.filter(s=>s.who).map(s=>s.who.toLowerCase())),countries=new Set(S.map(s=>s.where?.country).filter(Boolean));
+  const act=S.map(s=>s.active_s).filter(x=>x>0);const avg=act.length?act.reduce((a,b)=>a+b,0)/act.length:0;
+  const day=S.filter(s=>Date.now()-s.start<86400e3).length;
+  $("cards").innerHTML=[[S.length,"visits"],[people.size,"different browsers"],[named.size,"named people"],[dur(avg),"average time looking"],[countries.size,"countries"],[day,"visits in last 24 h"]].map(([b,l])=>`<div class="card"><b>${b}</b><span class="muted">${l}</span></div>`).join("");
+  $("empty").hidden=S.length>0;
+  $("rows").innerHTML=S.map(s=>{const d=s.dev||{},w=s.where||{};
+    return `<tr class="s" data-sid="${esc(s.sid)}"><td>${when(s.start)}<div class="muted small">${ago(s.start)}</div></td>
+    <td class="who">${s.who?esc(s.who):`<span class="muted">unknown · ${esc(s.vid.slice(0,4))}</span>`}</td>
+    <td>${esc(place(w))||'<span class="muted">—</span>'}<div class="muted small">${esc(w.network||"")}</div></td>
+    <td class="hide-s">${esc(d.kind||"")}<div class="muted small">${esc(d.browser||"")} · ${esc(d.os||"")}${d.bot?" · bot":""}</div></td>
+    <td>${esc(s.site)}</td><td>${dur(s.active_s)}<div class="muted small">open ${dur((s.end-s.start)/1000)}</div></td><td>${summary(s)}</td></tr>
+    ${OPEN.has(s.sid)?`<tr><td colspan="7"><div class="tl">${timeline(s)}</div></td></tr>`:""}`;}).join("");
+  document.querySelectorAll("tr.s").forEach(r=>r.onclick=()=>{const k=r.dataset.sid;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render();});
+}
+function links(){const urls=[...new Set(ALL.map(s=>(s.ctx||{}).url).filter(Boolean))];
+  const keep=$("lkBase").value;$("lkBase").innerHTML=urls.map(u=>`<option>${esc(u)}</option>`).join("")||"<option value=''>(no pages seen yet)</option>";if(urls.includes(keep))$("lkBase").value=keep;mk();}
+function mk(){const b=$("lkBase").value,n=$("lkName").value.trim();$("lkOut").value=b&&n?`${b}?for=${encodeURIComponent(n)}`:"";}
+$("lkName").oninput=mk;$("lkBase").onchange=mk;$("lkCopy").onclick=()=>{$("lkOut").select();navigator.clipboard?.writeText($("lkOut").value);};
+async function load(){const r=await fetch("/api/data",{cache:"no-store"});if(!r.ok){$("storage").textContent="Not signed in as the owner.";return;}
+  const d=await r.json();ALL=d.sessions;$("storage").innerHTML=`Storage: ${esc(d.storage)}`;$("storage").className="small "+(d.storage.startsWith("saved")?"muted":"warn");
+  const sites=[...new Set(ALL.map(s=>s.site))].sort(),cur=$("fSite").value;$("fSite").innerHTML='<option value="">All pages</option>'+sites.map(s=>`<option>${esc(s)}</option>`).join("");$("fSite").value=sites.includes(cur)?cur:"";
+  $("updated").textContent="updated "+new Date().toLocaleTimeString();links();render();}
+["fSite","fWho","fTest"].forEach(i=>$(i).oninput=render);$("refresh").onclick=load;load();setInterval(load,30000);
+</script></body></html>

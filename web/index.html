@@ -14,6 +14,16 @@
     <meta property="og:title" content="Altercast — Live Character Voice" />
     <meta property="og:description" content="Any commentary. Any character. Live." />
     <meta property="og:image" content="/og.png" />
+    <!-- visit tracking (tools/site-analytics); not on the private Studio -->
+    <script>
+      if (!/studio/i.test(location.hostname)) {
+        var t = document.createElement("script");
+        t.defer = true;
+        t.src = "https://manishvk18-site-analytics.hf.space/t.js";
+        t.dataset.site = "app";
+        document.head.appendChild(t);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

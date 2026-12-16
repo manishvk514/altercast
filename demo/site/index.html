@@ -9,6 +9,7 @@
 <meta property="og:description" content="Pick a clip, pick a voice for each commentator, switch while it plays.">
 <meta property="og:image" content="og.png">
 <link rel="icon" href="mark.svg">
+<script defer src="https://manishvk18-site-analytics.hf.space/t.js" data-site="demo" data-auto-clicks="false"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -187,6 +188,9 @@ function defaults(){const m=VOICES.find(x=>x[1].startsWith("Male"))||VOICES[0],f
 function fixSel(){let moved=false;const d=defaults();SPKV().forEach(k=>{if(!NAME[sel[k]]){sel[k]=d[k]||VOICES[0][0];moved=true;}});return moved;}
 const SPK=()=>Array.from({length:C.speakers},(_,i)=>i+1);
 const $=id=>document.getElementById(id);
+// visit tracking (site-analytics): what the viewer does on this page
+const T=(n,p)=>{try{window.pageTracker&&window.pageTracker.track(n,p)}catch(e){}};
+const AT=()=>Math.round(v.currentTime*10)/10;let PROG={};
 const v=$("v");
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
 // What the client sees: settings.json, written from the Voice Studio's Demo page controls.
@@ -203,7 +207,7 @@ async function loadBuf(url){const r=await fetch(url);const ab=await r.arrayBuffe
 async function openClip(id){
   stopAll();v.pause();$("big").hidden=false;$("loading").hidden=false;C=null;
   document.querySelectorAll(".clipcard").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
-  clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json?t="+Date.now(),{cache:"no-store"})).json();
+  clipBase=`clips/${id}/`;C=await (await fetch(clipBase+"clip.json?t="+Date.now(),{cache:"no-store"})).json();PROG={};T("clip",{id,title:C.title});
   VOICES=pickVoices(C.voice_list&&C.voice_list.length?C.voice_list:BUILTIN);NAME=Object.fromEntries(VOICES.map(x=>[x[0],x[1]]));
   sel=defaults();fixSel();v.src=clipBase+"video.mp4";$("seek").max=C.duration;
   credit();
@@ -262,11 +266,11 @@ function duck(fresh){
       if(e<a.currentTime)return;bgGain.gain.setTargetAtTime(own?1:keepOwn?0.16:0.6,Math.max(a.currentTime,s-0.05),0.06);bgGain.gain.setTargetAtTime(base,Math.max(a.currentTime,e),0.15);});
   }
 }
-async function play(){if(!C||!$("loading").hidden)return;await ac().resume();await v.play();scheduleAll();}
-function pause(){v.pause();stopAll();}
+async function play(){if(!C||!$("loading").hidden)return;T("play",{clip:C.id,at:AT()});await ac().resume();await v.play();scheduleAll();}
+function pause(){T("pause",{clip:C&&C.id,at:AT()});v.pause();stopAll();}
 function toggle(){v.paused?play():pause();}
-function setMode(m){mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));if(!v.paused)scheduleAll();lastCur=-2;tick();}
-function setVoice(k,vid){sel[k]=vid;if(!v.paused&&mode!=="orig"){stopSpeaker(k);scheduleVoices(k);duck();}lastCur=-2;tick();}
+function setMode(m){if(m!==mode)T("sound",{mode:{orig:"original commentary",over:"character voices",crowd:"voices + crowd only"}[m]||m});mode=m;document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));if(!v.paused)scheduleAll();lastCur=-2;tick();}
+function setVoice(k,vid){T("voice",{clip:C.id,commentator:k,voice:NAME[vid],at:AT()});sel[k]=vid;if(!v.paused&&mode!=="orig"){stopSpeaker(k);scheduleVoices(k);duck();}lastCur=-2;tick();}
 
 function buildVoices(){
   $("voices").innerHTML=SPKV().map(k=>`<div class="vbox k${k}" id="vb${k}"><div class="lab"><b class="who k${k}">${SN(k)}</b><span class="talk"><i></i>speaking</span></div>
@@ -278,10 +282,11 @@ function buildList(){
     <div class="top"><span class="who k${l.speaker}">${SN(l.speaker)}</span><span class="tm">${fmt(l.start)}–${fmt(l.end)}</span></div>
     <div class="t">${l.text}</div>
     <div class="tags"><span class="tag ${l.emotion}">${l.emotion}</span></div></div>`).join("");
-  $("list").querySelectorAll(".ln").forEach(el=>el.onclick=()=>{v.currentTime=+el.dataset.t;if(!v.paused)scheduleAll();else play();});
+  $("list").querySelectorAll(".ln").forEach(el=>el.onclick=()=>{T("line",{clip:C.id,at:+el.dataset.t});v.currentTime=+el.dataset.t;if(!v.paused)scheduleAll();else play();});
 }
 let lastCur=-2;
 function tick(){if(!C)return;
+  if(!v.paused){const pct=100*v.currentTime/C.duration;for(const m of [25,50,75,100])if(pct>=m-1.5&&!PROG[m]){PROG[m]=1;T("progress",{clip:C.id,pct:m});}}
   if(!C)return;const t=v.currentTime;$("seek").value=t;$("time").textContent=`${fmt(t)} / ${fmt(C.duration)}`;
   let cur=-1;
   C.lines.forEach((l,i)=>{const d=mode==="orig"?l.end-l.start:(bufs[l.id+"|"+sel[l.speaker]]?.duration||l.end-l.start);
@@ -306,12 +311,13 @@ function stats(){
 }
 v.addEventListener("play",()=>{$("big").hidden=true;$("pi").innerHTML='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';});
 v.addEventListener("pause",()=>{$("pi").innerHTML='<path d="M8 5v14l11-7z"/>';stopAll();});
-v.addEventListener("ended",()=>{stopAll();$("big").hidden=false;});
+v.addEventListener("ended",()=>{stopAll();$("big").hidden=false;T("ended",{clip:C&&C.id});});
 v.addEventListener("timeupdate",tick);
 // video stalls to buffer: freeze the sound with it (no restart, no jump), and carry on together
 v.addEventListener("waiting",()=>{if(ctx&&ctx.state==="running"&&!v.paused)ctx.suspend();});
 v.addEventListener("playing",()=>{if(ctx&&ctx.state==="suspended")ctx.resume().then(()=>{if(Math.abs((ctx.currentTime-startAt)-v.currentTime)>0.15)scheduleAll();});});
 $("seek").oninput=e=>{v.currentTime=+e.target.value;tick();};
+$("seek").onchange=e=>T("seek",{clip:C&&C.id,to:Math.round(+e.target.value)});
 v.addEventListener("seeked",()=>{if(!v.paused)scheduleAll();lastCur=-2;tick();});
 $("big").onclick=play;$("play").onclick=toggle;
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));

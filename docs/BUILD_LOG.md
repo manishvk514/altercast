@@ -883,3 +883,26 @@ hosted engine as default.
 - Clips (live order): `nll-lacrosse-3` (first 59.5 s of the 76 s clip, 18 lines, 9 + 9, Commentator 2 at 1.5 s) and `fox-cfb-3` (57.9 s, 16 lines: three stretches of the full FOX broadcast joined — 32.80–38.80, 46.70–64.66, 69.02–101.92 s — cutting out the two stadium-announcer calls; Commentator 2 speaks first).
 - FOX speakers: ECAPA references from the full broadcast (C1 70–95.5 s, C2 96.5–101.5 s, announcer 3 stretches); all sentences ≥0.15 margin except "It's the old swinging gate." (0.08, continuous with C2). "There he is." kept with C2 (no pause before C2's next words).
 - Checks (scratchpad qa3/, live site): 170 voice files back-transcribed with Whisper large-v3 — FOX mean WER 6.1 %, lacrosse 3.5 %, differences are name spellings/number formats; every voice fits its slot (min gap 0.03 s); 0 overlaps from start and with a voice switch mid-line on every line; highlight and caption right on 68/68 line checks; live real-time play with 6 switches per clip: 0 overlaps, bed started once, drift ≤ 0.007 s.
+
+## 2026-12-16 — Visit tracking for the demo and the app
+
+- Built our own small tracker instead of a hosted analytics service (project rule: free, no sign-ups):
+  `tools/site-analytics/` → Hugging Face Docker Space `manishvk18/site-analytics`.
+  - Pages add one script tag (`/t.js`). It records: page opened, time on screen (15 s heartbeats,
+    leave time), scroll depth, tab away/back, errors, and on the demo: clip opened, play/pause/seek,
+    voice changes per commentator, sound mode, caption clicks, 25/50/75/100 % watched.
+  - Server adds approximate place and network (DB-IP Lite, CC BY 4.0) and browser/device. The IP
+    address is used once and not stored; only a salted 12-character hash.
+  - "Who": personal links `?for=<name>`; the name sticks to that browser for later visits.
+  - Dashboard at the Space root, only for the Space owner (Hugging Face sign-in, `hf_oauth`).
+  - Data is saved to private dataset `manishvk18/site-analytics-data` every 3 min once the Space has
+    an `HF_TOKEN` secret (write). Until then `/health` says `saving to dataset: no` and data is lost
+    on a Space restart.
+- Added to: demo page (data-site "demo") and the main app `web/index.html` (data-site "app",
+  skipped when the hostname contains "studio").
+- Checks: 3 new unit tests (`tests/unit/test_site_analytics.py`) pass; unit suite 111 passed.
+  Live: `/health` → location lookup yes; live demo page POSTs to `/e` → 204 ×2, `?for=` name kept.
+  Live demo QA re-run after adding the script: highlight 36/36 and 32/32, 0 overlaps, real playback
+  drift ≤ 0.011 s, no page errors.
+- Open: pre-existing lint failures not from this change (scripts/asr_bench.py E501, 4 unformatted
+  files, 1 mypy error in engine/render/mixer.py).

@@ -1,0 +1,5 @@
+fastapi==0.115.6
+uvicorn==0.32.1
+huggingface_hub[oauth]==2.7.0
+maxminddb==2.6.2
+user-agents==2.2.0

@@ -81,3 +81,13 @@ Sizes measured in M1: small.en 486 MB, base.en 148 MB, ECAPA 89 MB, Kokoro-82M +
 | Kokoro-82M + built-in voices | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M |
 | Silero VAD (bundled in pip) | MIT | https://github.com/snakers4/silero-vad |
 | Kokoro-82M ONNX export (`onnx-community/Kokoro-82M-v1.0-ONNX`, optional `kokoro_onnx` provider, benchmarked in M7, not the default) | Apache-2.0 | https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX |
+
+## Site analytics (tools/site-analytics, own visit tracker)
+
+| Dependency | Licence | Source |
+|---|---|---|
+| DB-IP Lite City + ASN databases (IP → approximate place, network) | CC BY 4.0 (attribution shown on the dashboard) | https://db-ip.com/db/lite.php |
+| maxminddb (reader for the .mmdb files) | Apache-2.0 | https://github.com/maxmind/MaxMind-DB-Reader-python |
+| user-agents (browser / device names) | MIT | https://github.com/selwin/python-user-agents |
+| ua-parser (used by user-agents) | Apache-2.0 | https://github.com/ua-parser/uap-python |
+| FastAPI, Uvicorn, huggingface_hub (already listed above / same licences) | MIT / BSD-3 / Apache-2.0 | PyPI |
