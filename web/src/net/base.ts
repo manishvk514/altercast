@@ -2,6 +2,8 @@
 // Hugging Face Space); a separate host when the app is deployed on Vercel (VITE_API_BASE).
 // Hosted engines can require an access code (LCV_ACCESS_CODE): sent as a header on fetches and
 // as ?code= on URLs that browsers load by themselves (audio, video, WebSocket).
+import { trackApi } from "./track";
+
 export const API_BASE: string = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").replace(/\/$/, "");
 
 const CODE_KEY = "lcv.accessCode";
@@ -39,7 +41,15 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   const headers = new Headers(init.headers);
   const code = getCode();
   if (code) headers.set("X-Access-Code", code);
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const t0 = performance.now();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch (e) {
+    trackApi(path, init, null, performance.now() - t0, Boolean(code));
+    throw e;
+  }
+  trackApi(path, init, res, performance.now() - t0, Boolean(code));
   if (res.status === 401) window.dispatchEvent(new Event("lcv-need-code"));
   return res;
 }

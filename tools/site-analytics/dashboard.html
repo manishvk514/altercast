@@ -2,112 +2,292 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Site analytics</title>
 <style>
-:root{--bg:#0b0d12;--panel:#141822;--raised:#1b2030;--ink:#e8eaf0;--muted:#8b93a7;--line:rgba(255,255,255,.08);--acc:#8ab4ff;--good:#34d399;--warn:#fbbf24}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Inter,sans-serif}
-.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+:root{--bg:#0b0d12;--panel:#141822;--raised:#1b2030;--ink:#e8eaf0;--muted:#9aa2b5;--line:rgba(255,255,255,.08);--acc:#8ab4ff;--series:#338ced;--good:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}html,body{background:var(--bg)}body{margin:0;color:var(--ink);font:14px/1.45 system-ui,Inter,sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 16px 60px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}a{color:var(--acc)}
-.muted{color:var(--muted)}.small{font-size:12px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-.card b{display:block;font-size:22px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}h3{font-size:12px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+a{color:var(--acc)}.muted{color:var(--muted)}.small{font-size:12px}.warn{color:var(--warn)}.bad{color:var(--bad)}.good{color:var(--good)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input,select,button{font:inherit;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-button{cursor:pointer;font-weight:600}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
-tr.s{cursor:pointer}tr.s:hover{background:rgba(255,255,255,.03)}
+input,select,button{font:inherit;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:34px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:rgba(138,180,255,.5)}
+.bar-filters{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px;border-bottom:1px solid var(--line);margin-top:12px}
+.seg{display:inline-flex;background:var(--raised);border:1px solid var(--line);border-radius:9px;padding:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 11px;min-height:0;border-radius:7px;color:var(--muted)}.seg button.on{background:#2a3146;color:var(--ink)}
+.tabs{display:flex;gap:4px;margin:12px 0 4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 12px;color:var(--muted);white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--series)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.rank{width:100%;border-collapse:collapse}.rank td{padding:4px 0;border:0;font-size:13px;vertical-align:middle}
+.rank .l{max-width:0;width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
+.rank .b{width:45%}.rank .b i{display:block;height:10px;background:var(--series);border-radius:0 4px 4px 0;min-width:2px}
+.rank .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);padding-left:8px;white-space:nowrap}
+.rank tr{cursor:default}.rank tr:hover td{background:rgba(255,255,255,.025)}
+.chart{position:relative}.chart svg{display:block;width:100%;height:190px}
+.tip{position:absolute;pointer-events:none;background:#232a3b;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+.table-wrap{overflow-x:auto}
+table.v{width:100%;border-collapse:collapse}table.v th,table.v td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.v th{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
+tr.s{cursor:pointer}tr.s:hover{background:rgba(255,255,255,.03)}tr.s.sel{background:rgba(51,140,237,.12)}
 .who{font-weight:700}.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:1px 8px;margin:2px 3px 0 0}
-.tl{margin:4px 0 8px;padding:10px 12px;background:var(--raised);border-radius:10px;font:12.5px/1.6 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
-.tl .t{color:var(--muted);display:inline-block;width:58px}.tl .n{color:var(--acc)}
-.bar{height:6px;background:var(--raised);border-radius:3px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle}.bar i{display:block;height:100%;background:var(--good)}
-.warn{color:var(--warn)}
-@media(max-width:800px){.hide-s{display:none}}
+.pbar{height:6px;background:#2a3146;border-radius:3px;overflow:hidden;width:60px;display:inline-block;vertical-align:middle}.pbar i{display:block;height:100%;background:var(--good)}
+.nowrap{white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px;box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#10141d;border-left:1px solid var(--line);z-index:20;overflow-y:auto;padding:16px 18px 40px;transform:translateX(100%);transition:transform .2s}
+#drawer.open{transform:none}#shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;display:none}#shade.open{display:block}
+dl.kv{display:grid;grid-template-columns:150px 1fr;gap:3px 12px;margin:0;font-size:13px}dl.kv dt{color:var(--muted)}dl.kv dd{margin:0;word-break:break-word}
+.tl{padding:10px 12px;background:var(--raised);border-radius:10px;font:12.5px/1.65 ui-monospace,Menlo,monospace}
+.tl .t{color:var(--muted);display:inline-block;width:64px}.tl .n{color:var(--ink)}.tl .k{color:var(--acc)}
+.empty{padding:22px 0;text-align:center}
+@media(max-width:800px){.hide-s{display:none}dl.kv{grid-template-columns:1fr}dl.kv dt{margin-top:6px}}
 </style></head><body><div class="wrap">
-<header><div><h1>Site analytics</h1><div class="muted small" id="storage"></div></div>
-<div class="row small"><span class="muted" id="updated"></span><button id="refresh">Refresh</button><a href="/logout">Sign out</a></div></header>
+<header><div><h1>Site analytics</h1><div class="small" id="storage"></div></div>
+<div class="row small"><span class="muted" id="updated"></span><button id="refresh">Refresh</button><button id="csv" title="Download visits as a spreadsheet">CSV</button><button id="json" title="Download everything as JSON">JSON</button><a href="/logout">Sign out</a></div></header>
 
-<div class="cards" id="cards"></div>
-
-<div class="panel"><h2>Make a personal link</h2>
-<div class="muted small" style="margin-bottom:8px">Send each person their own link. Their visits show their name here, also later visits from the same browser.</div>
-<div class="row"><select id="lkBase"></select><input id="lkName" placeholder="name, e.g. ace" style="width:160px">
-<input id="lkOut" readonly style="flex:1;min-width:260px"><button id="lkCopy">Copy</button></div></div>
-
-<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px">
-<h2 style="margin:0">Visits</h2>
-<div class="row small"><select id="fSite"><option value="">All pages</option></select>
-<input id="fWho" placeholder="search name, place…" style="width:170px">
-<label><input type="checkbox" id="fTest" checked> hide test visits</label></div></div>
-<table><thead><tr><th>When</th><th>Who</th><th>Where</th><th class="hide-s">Device</th><th>Page</th><th>Time</th><th>What they did</th></tr></thead><tbody id="rows"></tbody></table>
-<div class="muted small" id="empty" style="padding:14px 0" hidden>No visits yet.</div></div>
-
-<p class="muted small">IP addresses are used once to find the place and are not stored. Places are approximate (city level). IP geolocation by <a href="https://db-ip.com">DB-IP</a>.</p>
+<div class="bar-filters"><div class="row">
+<div class="seg" id="fSite" role="tablist" aria-label="Page"></div>
+<div class="seg" id="fRange" aria-label="Time range"><button data-r="1">24 h</button><button data-r="7" class="on">7 days</button><button data-r="30">30 days</button><button data-r="0">All</button></div>
+<input id="fQ" placeholder="search name, place, network…" style="flex:1;min-width:180px;max-width:320px" aria-label="Search">
+<label class="small nowrap"><input type="checkbox" id="fTest" checked style="min-height:0"> hide test visits</label>
 </div>
+<div class="tabs" id="tabs"><button data-t="ov" class="on">Overview</button><button data-t="vis">Visits</button><button data-t="ppl">People</button><button data-t="live">Live now <span id="liveN" class="muted"></span></button><button data-t="lnk">Personal links</button></div></div>
+
+<section id="t-ov">
+<div class="cards" id="cards"></div>
+<div class="panel"><div class="row" style="justify-content:space-between"><h2 id="chartTitle">Visits</h2><span class="muted small" id="chartNote"></span></div>
+<div class="chart" id="chart"><svg id="svg" role="img" aria-label="Visits over time"></svg><div class="tip" id="tip"></div></div></div>
+<div class="grid" id="ranks"></div>
+</section>
+
+<section id="t-vis" hidden><div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Visits <span class="muted small" id="visN"></span></h2><span class="muted small">Click a visit for everything about it.</span></div>
+<div class="table-wrap"><table class="v"><thead><tr><th>When</th><th>Who</th><th>Where</th><th class="hide-s">Device</th><th>Page</th><th>Time on screen</th><th>What they did</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="muted empty" id="empty" hidden>No visits for these filters.</div></div></section>
+
+<section id="t-ppl" hidden><div class="panel"><h2>People <span class="muted small" id="pplN"></span></h2>
+<div class="muted small" style="margin:-4px 0 8px">One row per browser. Names come from personal links. Click a person to see all their visits.</div>
+<div class="table-wrap"><table class="v"><thead><tr><th>Person</th><th>Visits</th><th>Total time</th><th>First seen</th><th>Last seen</th><th>Places</th><th class="hide-s">Devices</th><th>Pages</th><th>Last thing they did</th></tr></thead><tbody id="ppl"></tbody></table></div></div></section>
+
+<section id="t-live" hidden><div class="panel"><h2>On a page right now</h2><div class="muted small" style="margin:-4px 0 8px">Pages report every 15 s while open and visible. Refreshes by itself every 15 s.</div>
+<div class="table-wrap"><table class="v"><thead><tr><th>Who</th><th>Where</th><th>Page</th><th>Here for</th><th>Latest</th></tr></thead><tbody id="live"></tbody></table></div>
+<div class="muted empty" id="liveEmpty">Nobody is on a page right now.</div></div></section>
+
+<section id="t-lnk" hidden><div class="panel"><h2>Make a personal link</h2>
+<div class="muted small" style="margin-bottom:8px">Send each person their own link. Their visits show their name, also later visits from the same browser. Anything else in the link (for example <code>?utm_source=email</code>) is recorded as where they came from.</div>
+<div class="row"><select id="lkBase" aria-label="Page"></select><input id="lkName" placeholder="name, e.g. ace" style="width:170px" aria-label="Name"><input id="lkSrc" placeholder="source (optional), e.g. email" style="width:200px" aria-label="Source">
+<input id="lkOut" readonly style="flex:1;min-width:260px" aria-label="Link"><button id="lkCopy">Copy</button></div>
+<h3>Add tracking to another page</h3><div class="tl">&lt;script defer src="<span id="tsrc"></span>/t.js" data-site="<b>page-name</b>"&gt;&lt;/script&gt;</div>
+<div class="muted small" style="margin-top:6px">Custom actions from page code: <code>window.pageTracker.track("name", {key: "value"})</code>.</div></div></section>
+
+<p class="muted small">IP addresses are used once to find the place and are not stored (only a scrambled code). Places are approximate (city level). Nothing people type is recorded. IP geolocation by <a href="https://db-ip.com">DB-IP</a>.</p>
+</div>
+<div id="shade"></div><aside id="drawer" aria-label="Visit details"></aside>
 <script>
 const $=id=>document.getElementById(id);
 const TEST=/^(test|me|claude|qa)/i;
-let ALL=[],OPEN=new Set();
+let ALL=[],TAB="ov",SITE="",RANGE=7,SEL=null,STORAGE="";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const dur=s=>s<60?`${Math.round(s)} s`:s<3600?`${Math.floor(s/60)} min ${Math.round(s%60)} s`:`${(s/3600).toFixed(1)} h`;
-const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});};
-const ago=t=>{const s=(Date.now()-t)/1000;return s<90?"just now":s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
+const dur=s=>{s=Math.max(0,s||0);return s<60?`${Math.round(s)} s`:s<3600?`${Math.floor(s/60)} min ${Math.round(s%60)} s`:`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`};
+const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})};
+const full=t=>new Date(t).toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const ago=t=>{const s=(Date.now()-t)/1000;return s<90?"just now":s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`};
 const place=w=>w?[w.city,w.region,w.country].filter(Boolean).join(", "):"";
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}};
+
+// ---------- per-visit enrichment
+function enrich(s){
+  const ev=s.events,dv=ev.find(e=>e.n==="device");
+  s.d={...(s.dev||{})};if(dv){const p=dv.p;if(p.model)s.d.model=p.model;if(p.os&&p.os.trim())s.d.os=p.os.trim().replace(/_/g,".");if(p.browser)s.d.browser=p.browser;}
+  s.pages=[...new Set(ev.filter(e=>e.n==="view"||e.n==="page").map(e=>e.p.path).filter(Boolean))];
+  const lastHb=[...ev].reverse().find(e=>e.n!=="leave");s.lastT=ev.length?ev[ev.length-1].t:s.end;
+  s.left=ev.some(e=>e.n==="leave");s.cur=[...ev].reverse().find(e=>e.p&&e.p.path)?.p.path||"";
+  s.lastDid=[...ev].reverse().map(describe).find(x=>x&&!/^(came back|switched away|left|page loaded)/.test(strip(x)))||"opened the page";
+  s.open_s=(s.end-s.start)/1000;s.who_=s.who||"";
+  const src=(s.ctx||{}).utm||"";s.from=src?src:(s.ctx&&s.ctx.ref&&host(s.ctx.ref)&&host(s.ctx.ref)!==host((s.ctx||{}).url||"")?host(s.ctx.ref):"direct / link");
+  return s;}
+const strip=h=>String(h).replace(/<[^>]+>/g,"");
+
 function summary(s){
   const ev=s.events,out=[];const clips={},voices=[];let plays=0,sounds=[],errors=0,lines=0;
   for(const e of ev){const p=e.p||{};
     if(e.n==="clip")clips[p.id]=clips[p.id]||{title:p.title||p.id,pct:0};
     if(e.n==="progress"){clips[p.clip]=clips[p.clip]||{title:p.clip,pct:0};clips[p.clip].pct=Math.max(clips[p.clip].pct,+p.pct||0);}
-    if(e.n==="play")plays++;if(e.n==="voice")voices.push(`C${p.commentator}→${p.voice}`);if(e.n==="sound")sounds.push(p.mode);
+    if(e.n==="play"||e.n==="media_play")plays++;if(e.n==="voice")voices.push(`C${p.commentator}→${p.voice}`);if(e.n==="sound")sounds.push(p.mode);
     if(e.n==="error")errors++;if(e.n==="line")lines++;}
-  for(const c of Object.values(clips))out.push(`<span class="tag">${esc(c.title)} <span class="bar"><i style="width:${c.pct}%"></i></span> ${c.pct}%</span>`);
+  if(s.pages.length>1)out.push(`<span class="tag">${s.pages.length} pages</span>`);
+  for(const c of Object.values(clips))out.push(`<span class="tag">${esc(c.title)} <span class="pbar"><i style="width:${c.pct}%"></i></span> ${c.pct}%</span>`);
+  const acts=ev.filter(e=>e.n==="action");for(const a of acts.slice(0,4))out.push(`<span class="tag${a.p.ok===false?" warn":""}">${esc(a.p.what)}${a.p.ok===false?" (failed)":""}</span>`);if(acts.length>4)out.push(`<span class="tag">+${acts.length-4} more actions</span>`);
+  const ac=ev.filter(e=>e.n==="access_code");if(ac.length)out.push(`<span class="tag ${ac.some(e=>e.p.ok)?"good":"warn"}">access code ${ac.some(e=>e.p.ok)?"accepted":"refused"}</span>`);
+  const fl=ev.filter(e=>e.n==="file");if(fl.length)out.push(`<span class="tag">${fl.length} file${fl.length>1?"s":""} picked</span>`);
   if(plays)out.push(`<span class="tag">▶ ${plays} play${plays>1?"s":""}</span>`);
   if(voices.length)out.push(`<span class="tag" title="${esc(voices.join(", "))}">${voices.length} voice change${voices.length>1?"s":""}</span>`);
   if(sounds.length)out.push(`<span class="tag">sound: ${esc(sounds.join(" → "))}</span>`);
+  const ch=ev.filter(e=>e.n==="choose");if(ch.length)out.push(`<span class="tag" title="${esc(ch.map(e=>e.p.el+": "+e.p.value).join(", "))}">${ch.length} choice${ch.length>1?"s":""}</span>`);
   if(lines)out.push(`<span class="tag">${lines} caption click${lines>1?"s":""}</span>`);
   const sc=ev.filter(e=>e.n==="scroll").map(e=>e.p.pct);if(sc.length)out.push(`<span class="tag">scrolled ${Math.max(...sc)}%</span>`);
   const cl=ev.filter(e=>e.n==="click").length;if(cl)out.push(`<span class="tag">${cl} click${cl>1?"s":""}</span>`);
   if(errors)out.push(`<span class="tag warn">${errors} page error${errors>1?"s":""}</span>`);
-  return out.join("")||'<span class="muted">opened only</span>';
-}
+  return out.join("")||'<span class="muted">opened only</span>';}
+
 function describe(e){const p=e.p||{};
-  switch(e.n){case"view":return`opened ${esc(p.path)}${p.ref?` (from ${esc(p.ref)})`:""}`;case"hb":return null;
-  case"clip":return`opened clip “${esc(p.title||p.id)}”`;case"play":return`play ${esc(p.clip||"")} at ${p.at??0} s`;case"pause":return`pause at ${p.at} s`;
-  case"seek":return`jumped to ${p.to} s`;case"voice":return`Commentator ${p.commentator} → ${esc(p.voice)} (at ${p.at} s)`;case"sound":return`sound: ${esc(p.mode)}`;
-  case"line":return`clicked caption at ${p.at} s`;case"progress":return`watched ${p.pct}% of ${esc(p.clip)}`;case"ended":return`watched to the end: ${esc(p.clip)}`;
+  switch(e.n){
+  case"view":return`opened <span class="k">${esc(p.path)}</span>${p.ref?` (came from ${esc(p.ref)})`:""}`;
+  case"page":return`went to <span class="k">${esc(p.path)}</span>`;case"hb":case"device":return null;
+  case"speed":return`page loaded in ${(p.load_ms/1000).toFixed(1)} s`;
+  case"clip":return`opened clip “${esc(p.title||p.id)}”`;case"play":return`pressed play (${esc(p.clip||"")}) at ${p.at??0} s`;case"pause":return`paused at ${p.at} s`;
+  case"seek":return`jumped to ${p.to} s`;case"voice":return`Commentator ${p.commentator} → <span class="k">${esc(p.voice)}</span> (at ${p.at} s)`;case"sound":return`sound: ${esc(p.mode)}`;
+  case"line":return`clicked a caption at ${p.at} s`;case"progress":return`watched ${p.pct}% of ${esc(p.clip)}`;case"ended":return`watched to the end: ${esc(p.clip)}`;
+  case"media_play":return`played ${esc(p.media)} at ${p.at} s`;case"media_pause":return`paused ${esc(p.media)} at ${p.at} s`;case"media_ended":return`finished ${esc(p.media)}`;case"media_seeked":return`jumped in ${esc(p.media)} to ${p.at} s`;
+  case"action":return`<span class="${p.ok===false?"warn":"k"}">${esc(p.what)}</span>${p.ok===false?` failed (${p.status||"no answer"})`:""}${p.clip_id?` · clip ${esc(p.clip_id)}`:""}${p.voice_map?` · voices ${esc(p.voice_map)}`:""}${p.emotion?` · ${esc(p.emotion)}`:""}${p.ms?` <span class="muted">${(p.ms/1000).toFixed(1)} s</span>`:""}`;
+  case"access_code":return p.ok?`<span class="good">access code accepted</span>`:`<span class="warn">${p.entered?"access code refused":"asked for the access code"}</span>`;
+  case"file":return`picked ${p.count} file${p.count>1?"s":""}: ${esc(p.names)} (${p.mb} MB)`;
+  case"typed":return`typed in “${esc(p.el)}”${p.secret?" (hidden field)":""}`;case"toggle":return`${p.on?"ticked":"unticked"} “${esc(p.el)}”`;case"slider":return`set “${esc(p.el)}” to ${esc(p.value)}`;
+  case"submit":return`sent form “${esc(p.el)}”`;case"copy":return`copied ${p.chars} characters`;case"fullscreen":return p.on?"went full screen":"left full screen";
   case"scroll":return`scrolled ${p.pct}%`;case"click":return`clicked “${esc(p.el)}”${p.href?` → ${esc(p.href)}`:""}`;case"choose":return`chose “${esc(p.value)}” in ${esc(p.el)}`;
   case"away":return"switched away from the tab";case"back":return"came back to the tab";case"leave":return`left (open ${dur(p.open_s||0)}, looked at it ${dur(p.seen_s||0)})`;
-  case"error":return`<span class="warn">page error: ${esc(p.msg)} ${esc(p.at)}</span>`;default:return`${esc(e.n)} ${esc(JSON.stringify(p))}`;}}
-function timeline(s){const t0=s.events.length?s.events[0].t:s.start;
-  const c=s.ctx||{},d=s.dev||{},w=s.where||{};
-  const head=`<div class="muted">${esc(place(w))}${w.network?` · network: ${esc(w.network)}`:""} · ${esc(d.browser)} on ${esc(d.os)}${d.model?` (${esc(d.model)})`:""} · screen ${esc(c.screen)} · window ${esc(c.window)} · ${esc(c.lang)} · ${esc(c.tz)}${c.ref?` · came from ${esc(c.ref)}`:""} · visitor ${esc(s.vid.slice(0,6))}, device ${esc(s.ip||"")}</div>`;
-  const rows=s.events.map(e=>{const x=describe(e);return x?`<div><span class="t">+${dur((e.t-t0)/1000)}</span><span class="n">${x}</span></div>`:""}).join("");
-  return head+rows;}
-function render(){
-  const site=$("fSite").value,q=$("fWho").value.toLowerCase(),hideT=$("fTest").checked;
-  const S=ALL.filter(s=>(!site||s.site===site)&&(!hideT||!TEST.test(s.who||""))&&(!q||[s.who,place(s.where),s.where?.network,s.site].join(" ").toLowerCase().includes(q)));
-  const people=new Set(S.map(s=>s.vid)),named=new Set(S.filter(s=>s.who).map(s=>s.who.toLowerCase())),countries=new Set(S.map(s=>s.where?.country).filter(Boolean));
-  const act=S.map(s=>s.active_s).filter(x=>x>0);const avg=act.length?act.reduce((a,b)=>a+b,0)/act.length:0;
-  const day=S.filter(s=>Date.now()-s.start<86400e3).length;
-  $("cards").innerHTML=[[S.length,"visits"],[people.size,"different browsers"],[named.size,"named people"],[dur(avg),"average time looking"],[countries.size,"countries"],[day,"visits in last 24 h"]].map(([b,l])=>`<div class="card"><b>${b}</b><span class="muted">${l}</span></div>`).join("");
-  $("empty").hidden=S.length>0;
-  $("rows").innerHTML=S.map(s=>{const d=s.dev||{},w=s.where||{};
-    return `<tr class="s" data-sid="${esc(s.sid)}"><td>${when(s.start)}<div class="muted small">${ago(s.start)}</div></td>
-    <td class="who">${s.who?esc(s.who):`<span class="muted">unknown · ${esc(s.vid.slice(0,4))}</span>`}</td>
+  case"online":return"internet came back";case"offline":return`<span class="warn">lost internet</span>`;
+  case"error":return`<span class="warn">page error: ${esc(p.msg)} ${esc(p.at)}</span>`;
+  default:{const q={...p};delete q.path;return`${esc(e.n)} ${Object.keys(q).length?esc(JSON.stringify(q)):""}`;}}}
+
+// ---------- filters
+function filtered(){const q=$("fQ").value.toLowerCase().trim(),hideT=$("fTest").checked,min=RANGE?Date.now()-RANGE*86400e3:0;
+  return ALL.filter(s=>(!SITE||s.site===SITE)&&s.lastT>=min&&(!hideT||!TEST.test(s.who||""))&&(!q||(q.startsWith("vid:")?s.vid===q.slice(4):[s.who,place(s.where),s.where?.network,s.site,s.d.browser,s.d.os,s.d.model,s.vid].join(" ").toLowerCase().includes(q))));}
+function count(arr){const m=new Map();for(const x of arr){if(!x)continue;m.set(x,(m.get(x)||0)+1);}return[...m.entries()].sort((a,b)=>b[1]-a[1]);}
+function rank(title,entries,unit="visits",note=""){const top=entries.slice(0,8),rest=entries.slice(8).reduce((a,b)=>a+b[1],0),max=top.length?top[0][1]:1;
+  const rows=top.map(([k,v])=>`<tr title="${esc(k)}: ${v} ${unit}"><td class="l">${esc(k)}</td><td class="b"><i style="width:${Math.max(2,100*v/max)}%"></i></td><td class="v">${v}</td></tr>`).join("")+(rest?`<tr><td class="l muted">Other (${entries.length-8})</td><td class="b"></td><td class="v">${rest}</td></tr>`:"");
+  return `<div class="panel"><h2>${title}${note?` <span class="muted small">${note}</span>`:""}</h2>${rows?`<table class="rank">${rows}</table>`:'<div class="muted small">nothing yet</div>'}</div>`;}
+
+// ---------- overview
+function overview(S){
+  const people=new Set(S.map(s=>s.vid)),named=new Set(S.filter(s=>s.who).map(s=>s.who.toLowerCase()));
+  const act=S.map(s=>s.active_s).filter(x=>x>0),avg=act.length?act.reduce((a,b)=>a+b,0)/act.length:0;
+  const returning=[...people].filter(v=>S.some(s=>s.vid===v&&(s.ctx||{}).first===false)).length;
+  const live=ALL.filter(isLive).length;
+  $("cards").innerHTML=[[S.length,"visits"],[people.size,"different people (browsers)"],[named.size,"named people"],[dur(avg),"average time on screen"],[people.size?Math.round(100*returning/people.size)+"%":"–","came back again"],[live,"on a page now"]].map(([b,l])=>`<div class="card"><b>${b}</b><span class="muted small">${l}</span></div>`).join("");
+  chart(S);
+  const ev=S.flatMap(s=>s.events.map(e=>({...e,s})));
+  const clips={};for(const e of ev){if(e.n==="progress"){const k=e.p.clip+"|"+e.s.sid;clips[k]=Math.max(clips[k]||0,+e.p.pct||0);}}
+  const clipAvg=count(Object.keys(clips).map(k=>k.split("|")[0]));
+  const actions=count(ev.filter(e=>e.n==="action").map(e=>e.p.what+(e.p.ok===false?" (failed)":"")));
+  const clicks=count(ev.filter(e=>e.n==="click").map(e=>e.p.el));
+  const voices=count(ev.filter(e=>e.n==="voice").map(e=>e.p.voice).concat(ev.filter(e=>e.n==="choose").map(e=>e.p.value)));
+  const errs=count(ev.filter(e=>e.n==="error").map(e=>e.p.msg));
+  $("ranks").innerHTML=[
+    rank("Countries",count(S.map(s=>s.where?.country||"unknown"))),
+    rank("Cities",count(S.map(s=>place(s.where)||"unknown"))),
+    rank("Networks",count(S.map(s=>s.where?.network||"unknown")),"visits","internet provider or company"),
+    rank("Came from",count(S.map(s=>s.from))),
+    rank("Devices",count(S.map(s=>[s.d.kind,s.d.model].filter(Boolean).join(" · ")||"unknown"))),
+    rank("Browsers",count(S.map(s=>(s.d.browser||"unknown").replace(/(\d+)\..*$/,"$1")))),
+    rank("Operating systems",count(S.map(s=>s.d.os||"unknown"))),
+    rank("Pages and screens",count(S.flatMap(s=>s.pages.map(p=>s.site+" "+p)))),
+    rank("Actions in the app",actions,"times"),
+    rank("Most clicked",clicks,"clicks"),
+    rank("Clips watched",clipAvg,"visits"),
+    rank("Voices picked",voices,"times"),
+    rank("Languages",count(S.map(s=>(s.ctx||{}).lang||"unknown"))),
+    rank("Page errors",errs,"times"),
+  ].join("");}
+
+function buckets(S){const now=Date.now();
+  if(RANGE===1){const out=[];for(let i=23;i>=0;i--){const a=new Date(now-i*3600e3);a.setMinutes(0,0,0);out.push({t:+a,end:+a+3600e3,label:a.toLocaleTimeString(undefined,{hour:"2-digit"}),long:a.toLocaleString(undefined,{weekday:"short",hour:"2-digit",minute:"2-digit"})});}return out;}
+  let days=RANGE||Math.min(90,Math.max(7,Math.ceil((now-Math.min(now,...S.map(s=>s.start)))/86400e3)+1));
+  const out=[];for(let i=days-1;i>=0;i--){const a=new Date(now-i*86400e3);a.setHours(0,0,0,0);out.push({t:+a,end:+a+86400e3,label:a.toLocaleDateString(undefined,{day:"numeric",month:"short"}),long:a.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})});}return out;}
+function chart(S){const B=buckets(S);for(const b of B){const in_=S.filter(s=>s.start>=b.t&&s.start<b.end);b.v=in_.length;b.p=new Set(in_.map(s=>s.vid)).size;}
+  $("chartTitle").textContent=RANGE===1?"Visits per hour":"Visits per day";$("chartNote").textContent=`${S.length} visits in this range`;
+  const svg=$("svg"),W=svg.clientWidth||900,H=190,pl=30,pb=22,pt=10,iw=W-pl-8,ih=H-pb-pt,max=Math.max(1,...B.map(b=>b.v)),nice=max<=4?max:Math.ceil(max/4)*4;
+  const bw=iw/B.length,w=Math.max(2,Math.min(44,bw*.72)),gap=bw-w;
+  let g=`<g fill="none" stroke="rgba(255,255,255,.07)">`;for(let i=0;i<=4;i++){const y=pt+ih-ih*i/4;g+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}"/>`;}g+="</g>";
+  for(let i=0;i<=4;i+=4){const y=pt+ih-ih*i/4;g+=`<text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#9aa2b5">${Math.round(nice*i/4)}</text>`;}
+  const every=Math.ceil(B.length/10);
+  B.forEach((b,i)=>{const x=pl+i*bw+gap/2,h=b.v?Math.max(3,ih*b.v/nice):0,y=pt+ih-h,r=Math.min(4,w/2,h);
+    if(h)g+=`<path d="M${x},${pt+ih}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${pt+ih}Z" fill="#338ced"/>`;
+    g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih+pb}" fill="transparent"/>`;
+    if(i%every===0||i===B.length-1)g+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#9aa2b5">${esc(b.label)}</text>`;});
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  const tip=$("tip");svg.querySelectorAll(".hit").forEach(r=>{r.onmousemove=ev=>{const b=B[+r.dataset.i],bx=$("chart").getBoundingClientRect();tip.style.display="block";tip.style.left=(ev.clientX-bx.left)+"px";tip.style.top=(ev.clientY-bx.top)+"px";tip.innerHTML=`<b>${esc(b.long)}</b><br>${b.v} visit${b.v===1?"":"s"} · ${b.p} ${b.p===1?"person":"people"}`;};r.onmouseleave=()=>tip.style.display="none";r.onclick=()=>{if(!b_has(B[+r.dataset.i]))return;};});}
+const b_has=b=>b.v>0;
+
+// ---------- visits
+function visits(S){$("visN").textContent=`(${S.length})`;$("empty").hidden=S.length>0;
+  $("rows").innerHTML=S.slice(0,500).map(s=>{const d=s.d,w=s.where||{};
+    return `<tr class="s${SEL===s.sid?" sel":""}" data-sid="${esc(s.sid)}"><td class="nowrap">${when(s.start)}<div class="muted small">${isLive(s)?'<span class="dot"></span>here now':ago(s.start)}</div></td>
+    <td class="who">${s.who?esc(s.who):`<span class="muted">unknown · ${esc(s.vid.slice(0,4))}</span>`}${(s.ctx||{}).visit_no>1?`<div class="muted small">visit ${s.ctx.visit_no}</div>`:""}</td>
     <td>${esc(place(w))||'<span class="muted">—</span>'}<div class="muted small">${esc(w.network||"")}</div></td>
-    <td class="hide-s">${esc(d.kind||"")}<div class="muted small">${esc(d.browser||"")} · ${esc(d.os||"")}${d.bot?" · bot":""}</div></td>
-    <td>${esc(s.site)}</td><td>${dur(s.active_s)}<div class="muted small">open ${dur((s.end-s.start)/1000)}</div></td><td>${summary(s)}</td></tr>
-    ${OPEN.has(s.sid)?`<tr><td colspan="7"><div class="tl">${timeline(s)}</div></td></tr>`:""}`;}).join("");
-  document.querySelectorAll("tr.s").forEach(r=>r.onclick=()=>{const k=r.dataset.sid;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render();});
-}
+    <td class="hide-s">${esc(d.kind||"")}${d.model?` · ${esc(d.model)}`:""}<div class="muted small">${esc(d.browser||"")} · ${esc(d.os||"")}${d.bot?" · bot":""}</div></td>
+    <td>${esc(s.site)}<div class="muted small">${esc(s.pages.slice(0,2).join(", "))}</div></td><td class="nowrap">${dur(s.active_s)}<div class="muted small">open ${dur(s.open_s)}</div></td><td>${summary(s)}</td></tr>`;}).join("");
+  document.querySelectorAll("tr.s").forEach(r=>r.onclick=()=>openVisit(r.dataset.sid));}
+
+// ---------- people
+function people(S){const by=new Map();for(const s of S){const p=by.get(s.vid)||{vid:s.vid,who:"",S:[]};p.S.push(s);if(s.who&&!p.who)p.who=s.who;by.set(s.vid,p);}
+  const P=[...by.values()].map(p=>({...p,first:Math.min(...p.S.map(s=>s.start)),last:Math.max(...p.S.map(s=>s.lastT)),time:p.S.reduce((a,s)=>a+(s.active_s||0),0)})).sort((a,b)=>b.last-a.last);
+  $("pplN").textContent=`(${P.length})`;
+  $("ppl").innerHTML=P.map(p=>{const latest=p.S.reduce((a,b)=>a.lastT>b.lastT?a:b);
+    return `<tr class="s" data-vid="${esc(p.vid)}"><td class="who">${p.who?esc(p.who):`<span class="muted">unknown · ${esc(p.vid.slice(0,4))}</span>`}${p.S.some(isLive)?'<div class="small good"><span class="dot"></span>here now</div>':""}</td>
+    <td>${p.S.length}</td><td class="nowrap">${dur(p.time)}</td><td class="nowrap">${when(p.first)}</td><td class="nowrap">${when(p.last)}<div class="muted small">${ago(p.last)}</div></td>
+    <td>${esc([...new Set(p.S.map(s=>place(s.where)).filter(Boolean))].join(" · ")||"—")}<div class="muted small">${esc([...new Set(p.S.map(s=>s.where?.network).filter(Boolean))].join(" · "))}</div></td>
+    <td class="hide-s">${esc([...new Set(p.S.map(s=>[s.d.kind,s.d.model,s.d.os].filter(Boolean).join(" ")))].join(" · "))}</td>
+    <td>${esc([...new Set(p.S.map(s=>s.site))].join(", "))}</td><td>${latest.lastDid}</td></tr>`;}).join("")||`<tr><td colspan="9" class="muted empty">No people for these filters.</td></tr>`;
+  document.querySelectorAll("#ppl tr.s").forEach(r=>r.onclick=()=>{$("fQ").value="vid:"+r.dataset.vid;tab("vis");});}
+
+// ---------- live
+const isLive=s=>!s.left&&Date.now()-s.lastT<45e3;
+function liveTab(){const L=ALL.filter(isLive).filter(s=>!$("fTest").checked||!TEST.test(s.who||""));$("liveN").textContent=L.length?`(${L.length})`:"";$("liveEmpty").hidden=L.length>0;
+  $("live").innerHTML=L.map(s=>`<tr class="s" data-sid="${esc(s.sid)}"><td class="who"><span class="dot"></span>${s.who?esc(s.who):`<span class="muted">unknown · ${esc(s.vid.slice(0,4))}</span>`}</td><td>${esc(place(s.where))}<div class="muted small">${esc(s.d.kind||"")} · ${esc(s.d.browser||"")}</div></td><td>${esc(s.site)} <span class="muted">${esc(s.cur)}</span></td><td>${dur(s.open_s)}</td><td>${s.lastDid}</td></tr>`).join("");
+  document.querySelectorAll("#live tr.s").forEach(r=>r.onclick=()=>openVisit(r.dataset.sid));}
+
+// ---------- one visit: everything we know
+function kv(rows){return `<dl class="kv">${rows.filter(r=>r[1]!==undefined&&r[1]!==""&&r[1]!==null).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;}
+const yn=v=>v===true?"yes":v===false?"no":v;
+function openVisit(sid){const s=ALL.find(x=>x.sid===sid);if(!s)return;SEL=sid;const c=s.ctx||{},d=s.d,w=s.where||{};
+  const other=ALL.filter(x=>x.vid===s.vid).length;const t0=s.events.length?s.events[0].t:s.start;
+  const sp=s.events.find(e=>e.n==="speed");
+  $("drawer").innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${s.who?esc(s.who):"Unknown visitor"}</h2><button id="dClose" aria-label="Close">✕</button></div>
+  <div class="muted small">${full(s.start)} · ${esc(s.site)}${isLive(s)?' · <span class="good"><span class="dot"></span>here now</span>':""}</div>
+  <div style="margin-top:8px">${summary(s)}</div>
+  <h3>Who</h3>${kv([["Name",s.who?esc(s.who):'<span class="muted">not given (no personal link)</span>'],["Visitor id",esc(s.vid)],["Visit number",c.visit_no?`${c.visit_no}${c.first?" (first ever)":""}`:""],["First seen",c.first_seen?full(c.first_seen):""],["Visits seen here",`${other} <a href="#" id="dAll">show all</a>`],["Device code",esc(s.ip)]])}
+  <h3>Where</h3>${kv([["Place",esc(place(w))||"unknown"],["Network",esc(w.network)],["Time zone",esc(c.tz)+(c.tzoff!==undefined?` (UTC${c.tzoff>=0?"+":""}${c.tzoff/60})`:"")],["Language",esc(c.lang)+(c.langs&&c.langs!==c.lang?` <span class="muted">(${esc(c.langs)})</span>`:"")]])}
+  <h3>Device</h3>${kv([["Type",esc(d.kind)],["Model",esc(d.model)],["System",esc(d.os)],["Browser",esc(d.browser)],["Screen",esc(c.screen)+(c.dpr?` @${c.dpr}x`:"")],["Window",esc(c.window)],["Touch",c.touch!==undefined?yn(c.touch)+(c.points?` (${c.points} point${c.points>1?"s":""})`:""):""],["CPU cores",c.cores||""],["Memory",c.mem?`${c.mem} GB+`:""],["Dark mode",yn(c.dark)],["Reduced motion",c.motion?"yes":""],["Installed app",c.app?"yes":""],["Bot",d.bot?"yes":""]])}
+  <h3>Connection</h3>${kv([["Type",esc(c.net)],["Speed",c.down?`~${c.down} Mbit/s`:""],["Delay",c.rtt?`${c.rtt} ms`:""],["Data saver",c.saver?"on":""],["Page load",sp?`${(sp.p.load_ms/1000).toFixed(1)} s (first byte ${sp.p.ttfb_ms} ms)`:""]])}
+  <h3>Visit</h3>${kv([["Page",c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a>`:""],["Link extras",esc(c.query)],["Came from",esc(c.ref)||"direct / link"],["Campaign",esc(c.utm)],["Screens seen",esc(s.pages.join(", "))],["Time on screen",dur(s.active_s)],["Open for",dur(s.open_s)],["Privacy setting",c.dnt?"Do Not Track on":""]])}
+  <h3>Everything they did</h3><div class="tl">${s.events.map(e=>{const x=describe(e);return x?`<div><span class="t">+${dur((e.t-t0)/1000)}</span><span class="n">${x}</span></div>`:""}).join("")}</div>`;
+  $("drawer").classList.add("open");$("shade").classList.add("open");$("dClose").onclick=closeVisit;
+  $("dAll").onclick=e=>{e.preventDefault();closeVisit();$("fQ").value="vid:"+s.vid;tab("vis");};
+  if(TAB==="vis")visits(filtered());}
+function closeVisit(){SEL=null;$("drawer").classList.remove("open");$("shade").classList.remove("open");if(TAB==="vis")visits(filtered());}
+$("shade").onclick=closeVisit;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeVisit();});
+
+// ---------- links
 function links(){const urls=[...new Set(ALL.map(s=>(s.ctx||{}).url).filter(Boolean))];
   const keep=$("lkBase").value;$("lkBase").innerHTML=urls.map(u=>`<option>${esc(u)}</option>`).join("")||"<option value=''>(no pages seen yet)</option>";if(urls.includes(keep))$("lkBase").value=keep;mk();}
-function mk(){const b=$("lkBase").value,n=$("lkName").value.trim();$("lkOut").value=b&&n?`${b}?for=${encodeURIComponent(n)}`:"";}
-$("lkName").oninput=mk;$("lkBase").onchange=mk;$("lkCopy").onclick=()=>{$("lkOut").select();navigator.clipboard?.writeText($("lkOut").value);};
-async function load(){const r=await fetch("/api/data",{cache:"no-store"});if(!r.ok){$("storage").textContent="Not signed in as the owner.";return;}
-  const d=await r.json();ALL=d.sessions;$("storage").innerHTML=`Storage: ${esc(d.storage)}`;$("storage").className="small "+(d.storage.startsWith("saved")?"muted":"warn");
-  const sites=[...new Set(ALL.map(s=>s.site))].sort(),cur=$("fSite").value;$("fSite").innerHTML='<option value="">All pages</option>'+sites.map(s=>`<option>${esc(s)}</option>`).join("");$("fSite").value=sites.includes(cur)?cur:"";
-  $("updated").textContent="updated "+new Date().toLocaleTimeString();links();render();}
-["fSite","fWho","fTest"].forEach(i=>$(i).oninput=render);$("refresh").onclick=load;load();setInterval(load,30000);
+function mk(){const b=$("lkBase").value,n=$("lkName").value.trim(),src=$("lkSrc").value.trim();$("lkOut").value=b&&n?`${b}?for=${encodeURIComponent(n)}${src?`&utm_source=${encodeURIComponent(src)}`:""}`:"";}
+$("lkName").oninput=mk;$("lkSrc").oninput=mk;$("lkBase").onchange=mk;$("lkCopy").onclick=()=>{$("lkOut").select();navigator.clipboard?.writeText($("lkOut").value);$("lkCopy").textContent="Copied";setTimeout(()=>$("lkCopy").textContent="Copy",1200);};
+$("tsrc").textContent=location.origin;
+
+// ---------- export
+function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();}
+$("csv").onclick=()=>{const cols=["start","who","visitor","site","pages","city","region","country","network","device","model","os","browser","time_on_screen_s","open_s","came_from","language","timezone","actions","summary"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=filtered().map(s=>[new Date(s.start).toISOString(),s.who,s.vid,s.site,s.pages.join(" "),s.where?.city,s.where?.region,s.where?.country,s.where?.network,s.d.kind,s.d.model,s.d.os,s.d.browser,s.active_s,Math.round(s.open_s),s.from,(s.ctx||{}).lang,(s.ctx||{}).tz,s.events.filter(e=>e.n==="action").map(e=>e.p.what).join("; "),strip(summary(s).replace(/<\/span>/g,"; "))].map(q).join(","));
+  dl(`visits-${new Date().toISOString().slice(0,10)}.csv`,[cols.join(","),...rows].join("\n"),"text/csv");};
+$("json").onclick=()=>dl(`visits-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(filtered().map(s=>{const{d,pages,lastDid,...r}=s;return r;}),null,1),"application/json");
+
+// ---------- tabs, filters, load
+function tab(t){TAB=t;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));for(const k of["ov","vis","ppl","live","lnk"])$("t-"+k).hidden=k!==t;render();}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+document.querySelectorAll("#fRange button").forEach(b=>b.onclick=()=>{RANGE=+b.dataset.r;document.querySelectorAll("#fRange button").forEach(x=>x.classList.toggle("on",x===b));render();});
+function sites(){const list=[...new Set(ALL.map(s=>s.site))].sort();$("fSite").innerHTML=[["","All pages"],...list.map(s=>[s,s])].map(([v,l])=>`<button data-s="${esc(v)}" class="${v===SITE?"on":""}">${esc(l)} <span class="muted">${v?ALL.filter(s=>s.site===v).length:ALL.length}</span></button>`).join("");
+  document.querySelectorAll("#fSite button").forEach(b=>b.onclick=()=>{SITE=b.dataset.s;sites();render();});}
+function render(){const S=filtered();liveTab();
+  if(TAB==="ov")overview(S);else if(TAB==="vis")visits(S);else if(TAB==="ppl")people(S);}
+["fQ","fTest"].forEach(i=>$(i).oninput=render);addEventListener("resize",()=>{if(TAB==="ov")chart(filtered());});
+async function load(){let r;try{r=await fetch("/api/data",{cache:"no-store"});}catch(e){$("storage").textContent="Could not reach the server.";return;}
+  if(!r.ok){$("storage").textContent="Not signed in as the owner.";return;}
+  const d=await r.json();ALL=d.sessions.map(enrich);STORAGE=d.storage;
+  const saved=/^saved/.test(d.storage);$("storage").innerHTML=saved?`<span class="muted">Visits are saved (${esc(d.storage)}).</span>`:`<span class="warn">Visits are not saved permanently yet: ${esc(d.storage)}</span>`;
+  $("updated").textContent="updated "+new Date().toLocaleTimeString();sites();links();render();
+  if(SEL&&$("drawer").classList.contains("open"))openVisit(SEL);}
+$("refresh").onclick=load;load();setInterval(load,15000);
 </script></body></html>

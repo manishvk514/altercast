@@ -180,6 +180,18 @@ CORS = {
 _hits: dict[str, list[float]] = {}
 
 
+def _clean_ctx(ctx: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in list(ctx.items())[:50]:
+        if isinstance(v, bool | int | float):
+            out[_s(k, 30)] = v
+        elif isinstance(v, dict):
+            out[_s(k, 30)] = ", ".join(f"{_s(a, 20)}={_s(b, 80)}" for a, b in list(v.items())[:8])
+        else:
+            out[_s(k, 30)] = _s(v, 300)
+    return out
+
+
 def _s(x: Any, n: int = 200) -> str:
     return str(x)[:n] if x is not None else ""
 
@@ -230,7 +242,7 @@ async def collect(req: Request) -> Response:
                 "where": _where(ip),
                 "dev": _device(req.headers.get("user-agent", "")),
                 "ip": hashlib.sha256((SALT + ip).encode()).hexdigest()[:12],
-                "ctx": {k: _s(v, 300) for k, v in list(ctx.items())[:20]},
+                "ctx": _clean_ctx(ctx),
             }
         )
     for ev in evs[:200]:

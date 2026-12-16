@@ -906,3 +906,25 @@ hosted engine as default.
   drift ≤ 0.011 s, no page errors.
 - Open: pre-existing lint failures not from this change (scripts/asr_bench.py E501, 4 unformatted
   files, 1 mypy error in engine/render/mixer.py).
+
+## 2026-12-16 — Full analytics dashboard + detailed app tracking
+
+- Dashboard (Space root, owner only) rebuilt with tabs: Overview (KPIs, visits per day/hour chart,
+  14 ranked lists: countries, cities, networks, came from, devices, browsers, systems, pages,
+  app actions, clicks, clips, voices, languages, errors), Visits (table + side panel with
+  everything known about one visit and its full timeline), People (one row per browser/name),
+  Live now (pages open in the last 45 s), Personal links (+ optional source tag). Filters for page,
+  time range, search, test visits; CSV and JSON export.
+- `t.js` now also records: screen changes in single-page apps, device model/OS version (where the
+  browser offers it), CPU cores, memory, connection type/speed, dark mode, languages, time-zone
+  offset, visit number and first-seen date, utm campaign tags, page load time, files picked
+  (name, size), dropdowns, ticks, sliders, that a field was used (never what was typed),
+  video/audio play/pause/end, copy, full screen, online/offline, promise errors.
+- Main app: `web/src/net/track.ts` hooked into `apiFetch` names each engine action (uploaded a
+  clip, started/stopped a session, tried a voice line, cloned a voice, …) with status and time,
+  and records access-code accepted/refused. Never sends keys, codes or typed text (3 vitest tests).
+- Checks: local simulation of 3 visits (India app user via email link, India demo, US iPhone
+  staying open) → all fields shown, live view correct, no page errors, no horizontal scroll at
+  390 px, typed text not present in the queue. Web 20 tests pass; tracker 3 pytest pass.
+- Open: the tracker Space still reports `HF_TOKEN secret found: no`, so visits are kept in memory
+  only until the Space restarts.

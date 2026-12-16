@@ -1,6 +1,7 @@
 // Hosted engines can be protected with an access code (LCV_ACCESS_CODE). Asks once, remembers it.
 import { useEffect, useState } from "react";
 import { getCode, setCode } from "../net/base";
+import { markCodeEntered } from "../net/track";
 
 export function AccessGate({ required }: { required: boolean }) {
   const [open, setOpen] = useState(false);
@@ -27,6 +28,7 @@ export function AccessGate({ required }: { required: boolean }) {
         onSubmit={(e) => {
           e.preventDefault();
           setCode(value);
+          markCodeEntered();
           window.location.reload();
         }}
       >
