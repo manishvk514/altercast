@@ -34,7 +34,20 @@ from fastapi.responses import (
 HERE = Path(__file__).parent
 OWNER = os.environ.get("OWNER") or os.environ.get("SPACE_AUTHOR_NAME", "")
 DATASET = os.environ.get("DATASET") or (f"{OWNER}/site-analytics-data" if OWNER else "")
-TOKEN = os.environ.get("HF_TOKEN", "").strip()
+
+
+def _find_token() -> tuple[str, str]:
+    """HF_TOKEN, or any other secret on the Space that holds a Hugging Face token."""
+    names = ["HF_TOKEN", "trackingtwo", "tracking"]
+    names += sorted(k for k in os.environ if k not in names)
+    for k in names:
+        v = os.environ.get(k, "").strip()
+        if v.startswith("hf_") and len(v) > 20:
+            return v, k
+    return "", ""
+
+
+TOKEN, TOKEN_NAME = _find_token()
 DEV_OPEN = os.environ.get("DEV_OPEN") == "1"  # local testing only: dashboard without sign-in
 DATA = Path(os.environ.get("DATA_DIR", "/tmp/site-analytics"))
 LIVE, HIST = DATA / "live", DATA / "hist"
@@ -283,10 +296,11 @@ def tracker_js() -> Response:
 def health() -> PlainTextResponse:
     geo = "yes" if _db("city") and _db("asn") else "no"
     saving = "yes" if state["scheduler"] else "no"
-    tok = "yes" if TOKEN else "no"
+    tok = f"yes (secret {TOKEN_NAME})" if TOKEN else "no"
     return PlainTextResponse(
         f"ok\nlocation lookup: {geo}\nsaving to dataset: {saving}\n"
-        f"HF_TOKEN secret found: {tok}\nstorage: {state['storage']}"
+        f"HF_TOKEN secret found: {tok}\nstorage: {state['storage']}\n"
+        f"visits loaded: {len({r.get('sid') for r in ROWS})}"
     )
 
 

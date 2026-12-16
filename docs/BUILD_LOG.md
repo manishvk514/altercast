@@ -928,3 +928,12 @@ hosted engine as default.
   390 px, typed text not present in the queue. Web 20 tests pass; tracker 3 pytest pass.
 - Open: the tracker Space still reports `HF_TOKEN secret found: no`, so visits are kept in memory
   only until the Space restarts.
+
+## 2026-12-16 — Tracker data now saved
+
+- Cause of "HF_TOKEN secret found: no": the Space secrets were named `tracking` and `trackingtwo`
+  (found via the Space secrets list), not `HF_TOKEN`. The tracker now uses `HF_TOKEN` or any
+  secret holding a Hugging Face token; `/health` names the secret it used and the visits loaded.
+- Verified live: test visit saved to `manishvk18/site-analytics-data`
+  (`events/20261216-142818-17bb3a.jsonl`, "Scheduled Commit"), and after a full Space restart
+  `/health` showed `visits loaded: 1`.
