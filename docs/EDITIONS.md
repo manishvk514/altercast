@@ -4,7 +4,7 @@ One codebase, one engine, two ways in:
 
 | | Final product | Client preview (client MVP) |
 |---|---|---|
-| Link | `manishvk18-live-character-voice.hf.space` | `manishvk18-voice-changer-app.hf.space` (static front end, same engine) |
+| Link | `manishvk18-live-character-voice.hf.space` | `manishvk18-voice-changer-app.static.hf.space` (static front end, same engine) |
 | Opened with | your access code | the client code you set in the Control Centre |
 | Name shown | Altercast | "Voice Changer App" (editable) |
 | Pages | everything | Studio and Live capture only |

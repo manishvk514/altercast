@@ -15,11 +15,11 @@ interface Version {
   probe?: boolean;
 }
 const VERSIONS: Version[] = [
-  { name: "Client demo page", url: "https://manishvk18-voice-changer-app-demo.hf.space", tag: "Sent · frozen", tone: "locked", probe: true,
+  { name: "Client demo page", url: "https://manishvk18-voice-changer-app-demo.static.hf.space", tag: "Sent · frozen", tone: "locked", probe: true,
     what: "The recorded demo already sent to the client. Leave it as it is; change only what it shows from the Demo page tab." },
   { name: "Final product", url: "https://manishvk18-live-character-voice.hf.space", tag: "Main · keeps improving", tone: "main", probe: true,
     what: "The full app with your access code. Every improvement goes here first. No planted faults, ever." },
-  { name: "Client MVP", url: "https://manishvk18-voice-changer-app.hf.space", tag: "Client preview", tone: "client", probe: true,
+  { name: "Client MVP", url: "https://manishvk18-voice-changer-app.static.hf.space", tag: "Client preview", tone: "client", probe: true,
     what: "Same engine as the final product. Opened with the client code below, it runs with the preview limits you set here." },
   { name: "Visit analytics", url: "https://manishvk18-site-analytics.hf.space/dashboard", tag: "Tracking", tone: "tool", probe: true,
     what: "Who opened which page, when, from where, and what they did." },

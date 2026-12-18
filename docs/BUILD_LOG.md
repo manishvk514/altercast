@@ -962,3 +962,10 @@ hosted engine as default.
   endpoint 403.
 - Docs: `docs/EDITIONS.md` (how it works, the noticeable/broken lines, where real accuracy work
   applies). STATE_MACHINES row 16.
+- Deployed: client MVP static Space `manishvk18/voice-changer-app`
+  (https://manishvk18-voice-changer-app.static.hf.space), built with `VITE_EDITION=preview`
+  against the main engine (`scripts/deploy_client_mvp.py`). Verified live: title "Voice Changer
+  App", Studio + Live capture only, access-code prompt, tracker site "client-app", no page
+  errors; engine auto-updated to d3e3375 and answers CORS for the static host.
+- Open: the client code is not set yet, so the client link stays locked until it is typed in
+  Control Centre → Client preview (I did not invent one).
