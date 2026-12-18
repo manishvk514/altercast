@@ -1,6 +1,6 @@
 """Build the client MVP (client preview edition of the web app) and publish it to its static Space.
 
-Usage: .venv/bin/python scripts/deploy_client_mvp.py   (needs a Hugging Face write token in HF_TOKEN)
+Usage: .venv/bin/python scripts/deploy_client_mvp.py  (needs a Hugging Face write token in HF_TOKEN)
 The app talks to the main engine; sessions opened with the client code get the preview limits
 set in the Control Centre. See docs/EDITIONS.md.
 """
