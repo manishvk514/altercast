@@ -986,13 +986,3 @@ hosted engine as default.
 - Checked with Playwright at 1360 and 390 px on Studio, Live capture, Voice Lab, Quality Lab,
   Voice Library, Control Centre (all fit); On air tally with a mocked live session. Web 20 tests,
   tsc, eslint pass. The demo page (demo/site) is separate and untouched.
-
-## 2026-12-18 — Bolder UI pass: floodlit broadcast gallery
-
-- New app theme (logo unchanged): navy surfaces, scoreboard amber for actions, tally red only for
-  live, commentary cyan for speech; Barlow Condensed for titles and every live number (timecodes,
-  delays, levels, stats), Barlow for text. Recorded in brand/BRAND.md "App theme".
-- Page titles are broadcast caption bars (56 px condensed on an amber edge); Studio steps use
-  large amber numerals; disabled buttons go neutral grey instead of a faded colour.
-- Checked with Playwright: all six main pages at 1360 px and 390 px (all fit), On air tally with a
-  mocked live session; web 20 tests, tsc, eslint pass. Player/Report not viewed (need a session).

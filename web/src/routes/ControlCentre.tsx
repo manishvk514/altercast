@@ -137,7 +137,7 @@ function FaultRow({ s, p, set }: { s: Scale; p: PreviewSettings; set: (c: Previe
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-display text-[15px] font-semibold">{s.title}</span>
         <span className={`text-xs font-medium ${z.color}`}>{z.label}</span>
-        <span className="tc ml-auto text-lg">
+        <span className="ml-auto font-mono text-sm">
           {isDelay ? `${felt.toFixed(1)} s felt` : `${raw}${s.unit}`}
           {isDelay && p.delay_jitter_s > 0 && <span className="text-muted"> ±{p.delay_jitter_s.toFixed(1)}</span>}
         </span>
@@ -150,7 +150,7 @@ function FaultRow({ s, p, set }: { s: Scale; p: PreviewSettings; set: (c: Previe
           Spread ±
           <input type="range" aria-label="Delay spread" min={0} max={3} step={0.1} value={p.delay_jitter_s}
             onChange={(e) => set({ delay_jitter_s: Number(e.target.value) })} className="w-40 accent-accent" />
-          <span className="tc">{p.delay_jitter_s.toFixed(1)} s</span>
+          <span className="font-mono">{p.delay_jitter_s.toFixed(1)} s</span>
         </label>
       )}
       <ScaleBar s={s} lo={lo} hi={hi} />
@@ -282,7 +282,7 @@ export function ControlCentre() {
               <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
                 <div className="flex items-baseline gap-3">
                   <span className="font-display text-[15px] font-semibold">Session limit</span>
-                  <span className="tc ml-auto text-lg">{p.session_cap_min ? `${p.session_cap_min} min` : "no limit"}</span>
+                  <span className="ml-auto font-mono text-sm">{p.session_cap_min ? `${p.session_cap_min} min` : "no limit"}</span>
                 </div>
                 <p className="mt-1 text-[13px] text-ink/80">A session stops by itself after this long, with a short notice.</p>
                 <input type="range" aria-label="Session limit" min={0} max={60} step={5} value={p.session_cap_min}
@@ -308,7 +308,7 @@ export function ControlCentre() {
                       className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm outline-none focus:border-accent" />
                     <button type="button" disabled={code.trim().length < 6}
                       onClick={() => { set({ code: code.trim() }, true); setCode(""); }}
-                      className="btn-primary !py-2 !text-sm">Save</button>
+                      className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">Save</button>
                   </div>
                   <p className="mt-1 text-[11px] text-muted">Must differ from your own code. Send it to the client with the Client MVP link.</p>
                 </div>

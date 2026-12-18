@@ -109,7 +109,7 @@ export function TierBadge({ tier }: { tier?: string }) {
   if (tier === "pro")
     return <span className="rounded-full bg-aqua/15 px-2 py-0.5 text-[11px] font-semibold text-aqua">Pro clone</span>;
   if (tier === "instant")
-    return <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-[#FFC85C]">Instant clone</span>;
+    return <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-[#A996FF]">Instant clone</span>;
   return <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted">Built-in</span>;
 }
 
@@ -126,7 +126,7 @@ export function Dot({ ok }: { ok: boolean }) {
 export function ScoreRing({ score, size = 88, label = "match" }: { score: number; size?: number; label?: string }) {
   const r = (size - 10) / 2;
   const c = 2 * Math.PI * r;
-  const color = score >= 75 ? "#3DDC97" : score >= 55 ? "#FFB224" : score >= 35 ? "#F5A524" : "#F31260";
+  const color = score >= 75 ? "#3DDC97" : score >= 55 ? "#7C5CFF" : score >= 35 ? "#F5A524" : "#F31260";
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
@@ -203,17 +203,13 @@ export function fmtTime(s: number): string {
 
 /* ---------- page header: title, one plain line, the page's key status on the right ---------- */
 export function PageHeader({ title, children, aside }: { title: string; children?: ReactNode; aside?: ReactNode }) {
-  // A broadcast caption bar: big condensed title on an amber edge, one plain line under it.
   return (
-    <header className="flex flex-wrap items-end gap-x-10 gap-y-5 pb-2">
+    <header className="flex flex-wrap items-end gap-x-8 gap-y-4 border-b border-white/[0.06] pb-6">
       <div className="min-w-0 max-w-2xl flex-1">
-        <h1 className="flex items-stretch gap-4">
-          <span aria-hidden className="w-2 shrink-0 -skew-x-12 rounded-[2px] bg-accent" />
-          <span className="font-display text-[44px] font-bold leading-[0.95] tracking-[-0.01em] sm:text-[56px]">{title}</span>
-        </h1>
-        {children && <div className="mt-3 pl-6 text-[16px] leading-relaxed text-muted">{children}</div>}
+        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">{title}</h1>
+        {children && <div className="mt-2 text-[15px] leading-relaxed text-muted">{children}</div>}
       </div>
-      {aside && <div className="flex flex-wrap items-end gap-7">{aside}</div>}
+      {aside && <div className="flex flex-wrap items-end gap-6">{aside}</div>}
     </header>
   );
 }
@@ -223,8 +219,8 @@ export function Stat({ value, label, tone = "ink" }: { value: ReactNode; label: 
   const c = { ink: "text-ink", ok: "text-ok", aqua: "text-aqua", excited: "text-excited" }[tone];
   return (
     <div className="min-w-[64px]">
-      <div className={`tc text-[34px] leading-none ${c}`}>{value}</div>
-      <div className="mt-1 text-[13px] text-muted">{label}</div>
+      <div className={`tc text-2xl font-semibold ${c}`}>{value}</div>
+      <div className="mt-0.5 text-xs text-muted">{label}</div>
     </div>
   );
 }

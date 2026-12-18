@@ -12,7 +12,7 @@ import { API_BASE, getCode } from "../net/base";
 import { useSession } from "../store/session";
 import { Avatar, PageHeader, PlayButton } from "../ui/kit";
 
-const SPEAKER_COLORS = ["#C7B3FF", "#3FD0E0", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
+const SPEAKER_COLORS = ["#8B7BFF", "#22D3EE", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
 
 export function LiveCapture() {
   const s = useSession();
@@ -177,7 +177,7 @@ export function LiveCapture() {
             ) : (
               <button type="button" className="btn !rounded-full bg-peak !px-6 !py-3 text-white" onClick={stop} data-testid="live-stop">■ Stop</button>
             )}
-            <div className="flex flex-wrap gap-4 tc text-sm text-muted">
+            <div className="flex flex-wrap gap-4 font-mono text-xs text-muted">
               <span>audio sent <b className="text-ink">{(status?.sentS ?? 0).toFixed(0)} s</b></span>
               <span>voiced <b className="text-ok">{status?.voiced ?? 0}</b></span>
               <span>late <b className={(status?.late ?? 0) > 0 ? "text-excited" : "text-ink"}>{status?.late ?? 0}</b></span>
