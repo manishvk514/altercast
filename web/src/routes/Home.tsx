@@ -6,7 +6,7 @@ import { api, ApiError, type Clip, type Health, type Voice } from "../net/api";
 import { useEdition } from "../net/edition";
 import { Avatar, DropZone, PageHeader, PlayButton, TierBadge } from "../ui/kit";
 
-const SPEAKER_COLORS = ["#8B7BFF", "#22D3EE", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
+const SPEAKER_COLORS = ["#C7B3FF", "#3FD0E0", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
 const SYNC_DEFAULT_S = 6;
 
 function dur(s: number): string {
@@ -139,8 +139,8 @@ export function Home() {
                     <input type="radio" name="clip" value={c.clip_id} checked={on} onChange={() => setClipId(c.clip_id)} className="sr-only" />
                     <div className="relative aspect-video bg-black">
                       <video src={`${c.url}#t=4`} preload="metadata" muted playsInline className="h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
-                      <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[11px]">{dur(c.duration)}</span>
-                      {on && <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-accent text-xs font-bold text-white">✓</span>}
+                      <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 tc text-[11px]">{dur(c.duration)}</span>
+                      {on && <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-accent text-xs font-bold text-[#1C1300]">✓</span>}
                     </div>
                     <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                       <span className="truncate text-sm font-medium">{c.name}</span>
@@ -248,7 +248,7 @@ export function Home() {
                       className={`rounded-xl border p-3 text-left transition ${mode === k ? "border-accent/70 bg-accent/10 shadow-glow" : "border-white/10 hover:border-white/25"}`}>
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-sm font-semibold">{title}</span>
-                        {tag && <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#B7A7FF]">{tag}</span>}
+                        {tag && <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#FFC85C]">{tag}</span>}
                       </div>
                       <p className="mt-1 text-[11px] leading-snug text-muted">{desc}</p>
                     </button>
@@ -256,7 +256,7 @@ export function Home() {
                 </div>
                 {mode === "synced" && (
                   <label className="mt-3 block text-xs text-muted">
-                    <span className="flex justify-between"><span>Picture delay</span><b className="font-mono text-ink">{syncDelay} s</b></span>
+                    <span className="flex justify-between"><span>Picture delay</span><b className="tc text-ink">{syncDelay} s</b></span>
                     <input type="range" min={3} max={10} step={1} value={syncDelay} onChange={(e) => setSyncDelay(Number(e.target.value))} className="mt-1 w-full" aria-label="Picture delay" />
                     <span className="text-[11px]">More delay = more lines on time.{!client && ` ${SYNC_DEFAULT_S} s is the measured sweet spot.`}</span>
                   </label>
@@ -308,11 +308,11 @@ export function Home() {
 
 function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string }) {
   return (
-    <div className="mb-4 flex items-start gap-3">
-      <span className="tc grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/15 text-xs font-semibold text-ink">{n}</span>
+    <div className="mb-5 flex items-center gap-4">
+      <span aria-hidden className="font-display text-[56px] font-bold leading-[0.8] text-accent">{n}</span>
       <div>
-        <h2 className="font-display text-lg font-semibold leading-7">{title}</h2>
-        {hint && <p className="text-xs text-muted">{hint}</p>}
+        <h2 className="font-display text-[26px] font-semibold leading-none">{title}</h2>
+        {hint && <p className="mt-1 text-[13px] text-muted">{hint}</p>}
       </div>
     </div>
   );

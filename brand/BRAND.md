@@ -32,3 +32,10 @@ Sora (headlines, 600–700, tight tracking) · Inter (UI text) · JetBrains Mono
 
 ## Voice
 Confident, short, concrete. Measured numbers, never hype ("within 0.5 s", not "instant").
+
+## App theme (2026-12-18, under review until client approval)
+The app itself now uses a "floodlit broadcast gallery" theme; the logo keeps the gradient above.
+Night-pitch navy `#0A111C` / panels `#111A29`, scoreboard amber `#FFB224` (actions, links, focus),
+tally red `#FF3B30` (on air / go live only), commentary cyan `#3FD0E0` (speech), turf green
+`#3DDC97` (OK). Type: Barlow Condensed (titles, all live numbers), Barlow (text), JetBrains Mono
+(codes and paths only). Tokens live in `web/tailwind.config.ts` and `web/src/index.css`.

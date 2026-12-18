@@ -1,35 +1,37 @@
 import type { Config } from "tailwindcss";
 
-// Altercast brand (brand/BRAND.md). Colour roles: violet = actions, aqua = speech/audio,
-// ember = on air / start live, mint = OK. Flat surfaces, no glow.
+// Altercast app theme. The logo keeps the brand gradient (brand/BRAND.md); the app uses the
+// broadcast-gallery palette below. Flat surfaces, no glow.
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        bg: "#070910",
-        panel: "#0F121B",
-        raised: "#161A26",
-        line: "#1E2331",
-        ink: "#F4F6FB",
-        muted: "#8B93A7",
-        accent: "#7C5CFF",
-        aqua: "#22D3EE",
+        // "Floodlit broadcast gallery": night-pitch navy surfaces, scoreboard amber for actions,
+        // tally red only for live, commentary cyan for speech, turf green for OK.
+        bg: "#0A111C",
+        panel: "#111A29",
+        raised: "#182335",
+        line: "#22304A",
+        ink: "#F2F5F9",
+        muted: "#8C98AE",
+        accent: "#FFB224", // scoreboard amber: buttons, links, focus, selection
+        aqua: "#3FD0E0", // commentary cyan: speech, audio, speaking
         calm: "#5BC0BE",
         neutral: "#8A97A8",
         excited: "#F5A524",
         peak: "#FF4D6D",
-        ok: "#34D399",
-        ember: "#FF6A3D", // on-air tally / start live (brand Ember)
+        ok: "#3DDC97", // turf green
+        ember: "#FF3B30", // tally red: on air / go live, nothing else
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Sora", "Inter", "system-ui", "sans-serif"],
+        sans: ["Barlow", "system-ui", "sans-serif"],
+        display: ["Barlow Condensed", "Barlow", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "monospace"],
       },
       borderRadius: { panel: "14px" },
       boxShadow: {
-        glow: "0 0 0 1px rgba(124,92,255,.35)",
+        glow: "0 0 0 1px rgba(255,178,36,.45)",
         card: "0 1px 0 0 rgba(255,255,255,.04) inset, 0 20px 40px -24px rgba(0,0,0,.8)",
       },
       keyframes: {

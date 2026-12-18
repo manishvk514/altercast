@@ -22,7 +22,7 @@ export function ArousalMeter({ arousal }: { arousal: number | undefined }) {
   const a = arousal ?? 0;
   const filled = a < -0.5 ? 1 : a < 0.8 ? 2 : a < 1.8 ? 3 : 4;
   return (
-    <span aria-label={`intensity ${filled} of 4`} className="font-mono tracking-tight text-muted">
+    <span aria-label={`intensity ${filled} of 4`} className="tc tracking-tight text-muted">
       {"▮".repeat(filled)}
       {"▯".repeat(4 - filled)}
     </span>

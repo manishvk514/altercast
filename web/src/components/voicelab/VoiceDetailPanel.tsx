@@ -61,7 +61,7 @@ export function VoiceDetailPanel({ voiceId, onDelete, onTry }: { voiceId: string
                     <PlayButton url={m.url} label={`${mood} test`} />
                     <div className="min-w-0">
                       <div className={`text-sm font-semibold capitalize ${MOOD_STYLE[mood] ?? ""}`}>{mood}</div>
-                      <div className="font-mono text-[11px] text-muted">match {(m.similarity * 100).toFixed(0)}% · {m.made_in_s}s</div>
+                      <div className="tc text-[11px] text-muted">match {(m.similarity * 100).toFixed(0)}% · {m.made_in_s}s</div>
                     </div>
                   </div>
                 ))}
@@ -79,7 +79,7 @@ export function VoiceDetailPanel({ voiceId, onDelete, onTry }: { voiceId: string
                       <PlayButton url={r.url} label={r.file} size="sm" />
                       <span className={`w-16 shrink-0 text-[11px] font-semibold uppercase ${MOOD_STYLE[mood] ?? ""}`}>{mood}</span>
                       <span className="min-w-0 flex-1 truncate text-sm text-ink/85">“{r.text}”</span>
-                      <span className="hidden font-mono text-[11px] text-muted sm:block">{r.seconds}s</span>
+                      <span className="hidden tc text-[11px] text-muted sm:block">{r.seconds}s</span>
                     </div>
                   )),
                 )}

@@ -122,7 +122,7 @@ export function QualityLab() {
           <p className="text-xs text-muted">Takes the clip's length (≈2–3 min) plus ≈1 min of scoring. Only one session can run at a time on this server.</p>
           {running.map((r) => (
             <div key={r.session_id} className="animate-rise rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm" data-testid="lab-running">
-              <div className="flex justify-between"><b>{r.clip}</b><span className="font-mono text-xs">{Math.round(r.elapsed_s)} s</span></div>
+              <div className="flex justify-between"><b>{r.clip}</b><span className="tc text-sm">{Math.round(r.elapsed_s)} s</span></div>
               <div className="mt-1 text-xs text-muted">{r.stage}{r.media_t ? ` · ${Math.round(r.media_t)} s${r.duration ? ` / ${Math.round(r.duration)} s` : ""}` : ""}</div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full rounded-full bg-gradient-to-r from-accent to-aqua" style={{ width: `${r.duration && r.media_t ? Math.min(100, (r.media_t / r.duration) * 100) : 8}%` }} />

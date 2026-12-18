@@ -100,7 +100,7 @@ function GateFromHealth() {
 }
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  `relative whitespace-nowrap px-3 py-[18px] text-sm font-medium transition after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full ${isActive ? "text-ink after:bg-accent" : "text-muted after:bg-transparent hover:text-ink"}`;
+  `relative whitespace-nowrap px-3 py-[18px] text-[15px] font-medium transition after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full ${isActive ? "text-ink after:bg-accent" : "text-muted after:bg-transparent hover:text-ink"}`;
 
 function useRole(): "all" | "app" | "studio" | null {
   const [role, setRole] = useState<"all" | "app" | "studio" | null>(null);
@@ -123,11 +123,11 @@ export function App() {
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="Home">
             {client ? (
-              <span className="font-display text-[17px] font-bold tracking-[-0.03em]">{edition.label}</span>
+              <span className="font-display text-[22px] font-bold leading-none tracking-[-0.01em]">{edition.label}</span>
             ) : (<>
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="brand-mark h-8 w-8" />
             <span className="hidden leading-none sm:block">
-              <span className="block font-display text-[17px] font-bold tracking-[-0.03em]">altercast</span>
+              <span className="block font-display text-[22px] font-bold leading-none tracking-[-0.01em]">altercast</span>
               <span className="mt-0.5 block text-[11px] text-muted">{role === "studio" ? "Voice Studio · private" : "Live Character Voice"}</span>
             </span>
             </>)}

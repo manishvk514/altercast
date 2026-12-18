@@ -313,7 +313,7 @@ export function Player() {
               <div className="relative grid h-24 w-24 place-items-center">
                 <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
                   <circle cx="50" cy="50" r="44" stroke="rgba(255,255,255,.12)" strokeWidth="8" fill="none" />
-                  <circle cx="50" cy="50" r="44" stroke="#22D3EE" strokeWidth="8" fill="none" strokeLinecap="round"
+                  <circle cx="50" cy="50" r="44" stroke="#3FD0E0" strokeWidth="8" fill="none" strokeLinecap="round"
                     strokeDasharray={276} strokeDashoffset={276 * (countdown / Math.max(1, s.viewDelay))} />
                 </svg>
                 <span className="font-display text-3xl font-semibold text-white">{Math.ceil(countdown)}</span>

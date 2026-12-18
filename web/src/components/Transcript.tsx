@@ -21,7 +21,7 @@ export function Transcript({ lines, speakers }: Props) {
         const sp = l.speakerId ? speakers[l.speakerId] : undefined;
         return (
           <li key={l.lineId} className="grid grid-cols-[44px_1fr_auto] items-start gap-2 animate-rise rounded-lg px-2 py-1.5 text-sm hover:bg-white/[0.03]">
-            <span className="font-mono text-xs text-muted">{clock(l.tStart)}</span>
+            <span className="tc text-xs text-muted">{clock(l.tStart)}</span>
             <span>
               <span className="mr-1 font-semibold" style={{ color: sp?.color }}>
                 {l.speakerId ?? "?"}
@@ -30,7 +30,7 @@ export function Transcript({ lines, speakers }: Props) {
               {l.action && l.action !== "none" && <span className="ml-1 text-xs text-muted">[{l.action}]</span>}
               {l.late && <span className="ml-1 text-xs text-peak">[late]</span>}
             </span>
-            <span className="font-mono text-xs text-muted">{l.delay !== undefined ? `${l.delay.toFixed(1)} s` : "…"}</span>
+            <span className="tc text-xs text-muted">{l.delay !== undefined ? `${l.delay.toFixed(1)} s` : "…"}</span>
           </li>
         );
       })}

@@ -50,7 +50,7 @@ export function Playground({ voices, voiceId, setVoiceId }: { voices: Voice[]; v
         </select>
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="flex justify-between text-sm font-medium">Line <span className="font-mono text-xs text-muted">{text.length}/300</span></span>
+        <span className="flex justify-between text-sm font-medium">Line <span className="tc text-xs text-muted">{text.length}/300</span></span>
         <textarea className="field min-h-[92px] resize-y" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-1.5">

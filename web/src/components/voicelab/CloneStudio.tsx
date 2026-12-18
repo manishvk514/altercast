@@ -172,7 +172,7 @@ export function CloneStudio({ cloning, onCreated }: { cloning: boolean; onCreate
               <PlayButton url={previewUrl} label="your sample" size="sm" />
               <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
               {duration > 0 && (
-                <span className={`font-mono text-xs ${tooShort ? "text-peak" : "text-ok"}`}>{fmtTime(duration)}</span>
+                <span className={`tc text-xs ${tooShort ? "text-peak" : "text-ok"}`}>{fmtTime(duration)}</span>
               )}
               <button type="button" className="text-xs text-muted hover:text-peak" onClick={() => setFile(null)}>remove</button>
             </div>
@@ -211,11 +211,11 @@ export function JobProgress({ job }: { job: CloneJob }) {
     <div className="animate-rise rounded-2xl border border-white/10 bg-black/30 p-4" data-testid="clone-progress">
       <div className="mb-3 flex items-center justify-between text-sm">
         <span className="font-semibold">{done ? "Voice ready" : job.stage === "error" ? "Stopped" : "Building your voice…"}</span>
-        <span className="font-mono text-xs text-muted">{fmtTime(job.elapsed_s)}</span>
+        <span className="tc text-xs text-muted">{fmtTime(job.elapsed_s)}</span>
       </div>
       <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div
-          className={`h-full rounded-full ${done ? "bg-ok" : "bg-[linear-gradient(90deg,#7C5CFF,#22D3EE,#7C5CFF)] bg-[length:200%_100%] animate-shimmer"}`}
+          className={`h-full rounded-full ${done ? "bg-ok" : "bg-[linear-gradient(90deg,#FFB224,#3FD0E0,#FFB224)] bg-[length:200%_100%] animate-shimmer"}`}
           style={{ width: `${Math.max(4, job.progress * 100)}%`, transition: "width .6s ease" }}
         />
       </div>

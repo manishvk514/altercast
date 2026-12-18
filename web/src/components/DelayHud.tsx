@@ -11,7 +11,7 @@ function mmss(t: number): string {
 export function DelayHud({ status, mediaTime, metrics, synced = false }: { status: Status; mediaTime: number; metrics: Metrics; synced?: boolean }) {
   const tone = metrics.p50 <= 0.5 ? "text-ok" : metrics.p50 <= 2 ? "text-accent" : "text-excited";
   return (
-    <div className="flex flex-wrap items-center gap-3 font-mono text-sm" data-testid="delay-hud">
+    <div className="flex flex-wrap items-center gap-3 tc text-sm" data-testid="delay-hud">
       <span className="text-ink">{mmss(mediaTime)}</span>
       {status !== "live" && <span className="uppercase text-muted">{status}</span>}
       <span title="How long after the commentator starts a line its new voice starts (median; 95 % of lines within p95)">
