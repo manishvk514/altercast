@@ -305,10 +305,17 @@ class Session:
         vad_factory: Callable[[], Any] | None = None,
         live: Any | None = None,
         known_voices: list[tuple[str, list[Any]]] | None = None,
+        preview: Any | None = None,
     ) -> None:
         if stop_after not in STOP_AFTER:
             raise ValueError(f"stop_after must be one of {STOP_AFTER}")
         self.cfg = cfg
+        # client preview edition (engine/edition.py): deliberate faults, never in the full product
+        self.preview = (
+            preview if preview is not None and getattr(preview, "active", False) else None
+        )
+        self._pending_switches: list[tuple[int, str, str]] = []
+        self._preview_delay: dict[str, float] = {}  # line id -> extra seconds before it plays
         self.clip_path = Path(clip_path)
         self.models = models
         self.out_dir = out_dir
@@ -403,6 +410,14 @@ class Session:
     def set_voice(self, speaker_id: str, voice_id: str) -> None:
         """Applies to every line whose TTS has not started (docs/05 voice switch rule)."""
         self.catalog.get(voice_id)  # KeyError for unknown voices
+        lag = self.preview.switch_lag_lines if self.preview is not None else 0
+        if lag > 0:  # client preview: the change lands a few lines later
+            self._pending_switches.append((self._n_lines + lag, speaker_id, voice_id))
+            self.log.log("preview", fault="switch_lag", speaker_id=speaker_id, lines=lag)
+            return
+        self._apply_voice(speaker_id, voice_id)
+
+    def _apply_voice(self, speaker_id: str, voice_id: str) -> None:
         self.voice_map[speaker_id] = voice_id
         sp = self.store.record.speakers.get(speaker_id)
         if sp is not None:
@@ -582,6 +597,18 @@ class Session:
 
     # ------------------------------------------------------------------ segmentation
     def _on_line(self, cand: LineCandidate) -> None:
+        if self.preview is not None:
+            cap = self.preview.session_cap_min
+            if cap > 0 and self.clock.now() > cap * 60:
+                if not self._stop.is_set():
+                    self.store.warn(f"Preview limit: sessions stop after {cap:g} minutes")
+                    self.log.log("preview", fault="session_cap", minutes=cap)
+                    self.stop()
+                return
+            due = [p for p in self._pending_switches if p[0] <= self._n_lines + 1]
+            for p in due:
+                self._pending_switches.remove(p)
+                self._apply_voice(p[1], p[2])
         self._n_lines += 1
         lid = line_id_for(self._n_lines)
         now = self.clock.now()
@@ -710,6 +737,9 @@ class Session:
                 self.store.update_line(lid, schedule_action="noise")
                 self._finish(lid, "skip")
                 return
+            if self.preview is not None and not await self._preview_faults(lid):
+                return
+            line = self.store.get(lid)
             now = self.clock.now()
             self.store.update_line(lid, event="line.complete", **_t(complete=round(now, 3)))
             self.log.log(
@@ -729,6 +759,46 @@ class Session:
             self._line_error(lid, "understand", e)
         finally:
             self._work.pop(lid, None)
+
+    async def _preview_faults(self, lid: str) -> bool:
+        """Client preview only. False = the line is left out (not re-voiced)."""
+        from engine import edition as ed
+
+        p = self.preview
+        assert p is not None
+        seed = f"{self.session_id}|{lid}"
+        line = self.store.get(lid)
+        done: dict[str, Any] = {}
+        if ed.chance(p.skip_pct, seed, "skip"):
+            self.store.update_line(lid, schedule_action="dropped")
+            self.log.log("preview", line_id=lid, fault="skipped")
+            self._finish(lid, "skip")
+            return False
+        text = ed.garble(line.text or "", p.word_error_pct, seed)
+        if text != line.text:
+            done["text"] = text
+        prev = self.store.previous(line)
+        changed = prev is not None and prev.speaker_id != line.speaker_id
+        spk = ed.swap_speaker(
+            line.speaker_id or "S1", list(self.store.record.speakers), p.speaker_swap_pct, seed,
+            line.t_end - line.t_start, changed,
+        )  # fmt: skip
+        if spk != line.speaker_id:
+            done["speaker_id"] = spk
+        if line.emotion not in (None, Emotion.neutral) and ed.chance(
+            p.flat_emotion_pct, seed, "emo"
+        ):
+            done["emotion"] = Emotion.neutral
+        if done:
+            self.store.update_line(lid, **done)
+        # the delay is added to when the line plays (see _schedule_line), so the viewer feels it in
+        # both live and synced mode, and it never pushes lines into the live-mode drop rule
+        wait = ed.delay_for(p, seed)
+        if wait > 0:
+            self._preview_delay[lid] = wait
+        self.log.log("preview", line_id=lid, fault="applied", delay_s=round(wait, 2),
+                     **{k: str(v) for k, v in done.items()})  # fmt: skip
+        return True
 
     async def _run_asr(self, lid: str, line: Line, cand: LineCandidate, core: F32) -> None:
         asyncio.get_running_loop()
@@ -1169,6 +1239,7 @@ class Session:
         if line.tts_duration is None or ready_at is None:
             return
         d = self.view_delay  # synced: the viewer reaches media time t at session time t + d
+        d += self._preview_delay.get(lid, 0.0)  # client preview: this line plays late on purpose
         plan = plan_playback(
             tts_ready=ready_at,
             t_start=line.t_start + d,
@@ -1179,7 +1250,7 @@ class Session:
             cfg=self.cfg.schedule,
         )
         if (
-            d <= 0
+            self.view_delay <= 0
             and line.schedule_action != "merged"
             and should_drop(plan.lag, line.emotion, line.t_end - line.t_start, self.cfg.schedule)
         ):

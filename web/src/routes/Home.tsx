@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { EngineBanner } from "../components/EngineBanner";
 import { api, ApiError, type Clip, type Health, type Voice } from "../net/api";
+import { useEdition } from "../net/edition";
 import { Avatar, DropZone, PlayButton, TierBadge } from "../ui/kit";
 
 const SPEAKER_COLORS = ["#8B7BFF", "#22D3EE", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
@@ -14,6 +15,7 @@ function dur(s: number): string {
 
 export function Home() {
   const nav = useNavigate();
+  const client = useEdition().preview;
   const [health, setHealth] = useState<Health | null>(null);
   const [clips, setClips] = useState<Clip[]>([]);
   const [voices, setVoices] = useState<Voice[]>([]);
@@ -125,16 +127,16 @@ export function Home() {
           <span className="gradient-text">Re-voice live commentary in any character.</span>
         </h1>
         <p className="mt-3 max-w-xl text-[15px] text-muted">
-          Words, speakers and emotion are detected as the match plays and every line is re-spoken in the voice you cast. In
-          Synced mode each voice lands right on its moment — no lag, nothing skipped.
+          Words, speakers and emotion are detected as the match plays and every line is re-spoken in the voice you cast.
+          {!client && " In Synced mode each voice lands right on its moment — no lag, nothing skipped."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href="#step-footage" className="btn-primary">Start a session</a>
-          <Link to="/voices" className="btn-ghost">Clone a voice →</Link>
+          {!client && <Link to="/voices" className="btn-ghost">Clone a voice →</Link>}
         </div>
       </section>
 
-      <EngineBanner health={health} />
+      {!client && <EngineBanner health={health} />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-6">
@@ -230,7 +232,7 @@ export function Home() {
                 </div>
               </div>
             )}
-            {voices.every((v) => !v.custom) && (
+            {!client && voices.every((v) => !v.custom) && (
               <p className="mt-3 text-xs text-muted">Tip: <Link to="/voices" className="text-accent">clone your own voice</Link> in the Voice Lab and cast it here.</p>
             )}
           </section>
@@ -252,7 +254,7 @@ export function Home() {
                 <p className="mb-2 text-sm text-muted">Playback</p>
                 <div className="grid grid-cols-2 gap-2">
                   {([
-                    ["synced", "Synced", "Voices land exactly on the action. Picture starts a few seconds later.", "Recommended"],
+                    ["synced", "Synced", client ? "Voices follow the picture closely. Picture starts a few seconds later." : "Voices land exactly on the action. Picture starts a few seconds later.", "Recommended"],
                     ["live", "Live", "Lowest latency. Voices follow the commentary by a moment.", ""],
                   ] as const).map(([k, title, desc, tag]) => (
                     <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
@@ -269,7 +271,7 @@ export function Home() {
                   <label className="mt-3 block text-xs text-muted">
                     <span className="flex justify-between"><span>Picture delay</span><b className="font-mono text-ink">{syncDelay} s</b></span>
                     <input type="range" min={3} max={10} step={1} value={syncDelay} onChange={(e) => setSyncDelay(Number(e.target.value))} className="mt-1 w-full" aria-label="Picture delay" />
-                    <span className="text-[11px]">More delay = more lines exactly on time. {SYNC_DEFAULT_S} s is the measured sweet spot.</span>
+                    <span className="text-[11px]">More delay = more lines on time.{!client && ` ${SYNC_DEFAULT_S} s is the measured sweet spot.`}</span>
                   </label>
                 )}
               </div>

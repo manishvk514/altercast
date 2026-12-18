@@ -290,3 +290,71 @@ def test_streaming_tts_starts_lines_on_first_audio(tmp_path: Path) -> None:
         assert Path(ln.tts_path.replace(".wav", ".part.wav")).exists()
     m = compute_all(rec, None, 10.0)
     assert m["delay"]["headline"] == "delay_felt" and m["delay"]["streamed_lines"] == 4
+
+
+def test_preview_edition_faults_in_a_real_session(tmp_path: Path) -> None:
+    """Client preview: planted faults show up in a real run; a full run stays clean."""
+    from engine.edition import PreviewProfile
+
+    cfg = EngineConfig()
+    cfg.speed = 0.0
+    cfg.speaker.max_speakers = 2
+    models = Models(asr=FakeASR(), speaker=FakeSpeaker(), tts=FakeTTS())  # type: ignore[arg-type]
+    prof = PreviewProfile(
+        enabled=True,
+        speaker_swap_pct=100,
+        flat_emotion_pct=100,
+        extra_delay_s=1.0,
+        switch_lag_lines=2,
+    )
+    s = Session(
+        cfg,
+        "fake.mp4",
+        models,
+        tmp_path,
+        emotion=FakeEmotion(),  # type: ignore[arg-type]
+        vad_factory=EnergyVAD,
+        preview=prof,
+    )
+    s.audio_override = _clip()
+    s.set_voice("S1", "af_bella")  # lagged: lands 2 lines late
+    assert s.voice_map["S1"] != "af_bella" and s._pending_switches == [(2, "S1", "af_bella")]
+    rec = asyncio.run(s.run())
+    assert len(rec.lines) == 4
+    # every line's speaker label is swapped (only once both speakers are known)
+    assert [ln.speaker_id for ln in rec.lines][1:] == ["S1", "S2", "S1"]
+    assert all(ln.emotion is not Emotion.peak for ln in rec.lines)  # emotion flattened
+    assert s._pending_switches == [] and s.voice_map["S1"] == "af_bella"  # landed later
+    # the delay is felt where it matters: each voice starts at least 1 s after its line
+    assert all(ln.times.play_at >= ln.t_start + 1.0 for ln in rec.lines)  # type: ignore[operator]
+    assert s.metrics_snapshot()["p50_delay"] >= 1.0
+    log = (tmp_path / "run.log").read_text()
+    assert "switch_lag" in log and "applied" in log
+
+    # skip everything -> nothing is voiced
+    s2 = Session(
+        cfg,
+        "fake.mp4",
+        models,
+        tmp_path / "skip",
+        emotion=FakeEmotion(),  # type: ignore[arg-type]
+        vad_factory=EnergyVAD,
+        preview=PreviewProfile(enabled=True, skip_pct=100),
+    )
+    s2.audio_override = _clip()
+    rec2 = asyncio.run(s2.run())
+    assert all(not ln.tts_path for ln in rec2.lines)
+
+    # disabled profile -> identical to the normal run
+    s3 = Session(
+        cfg,
+        "fake.mp4",
+        models,
+        tmp_path / "off",
+        emotion=FakeEmotion(),  # type: ignore[arg-type]
+        vad_factory=EnergyVAD,
+        preview=PreviewProfile(enabled=False, skip_pct=100),
+    )
+    s3.audio_override = _clip()
+    rec3 = asyncio.run(s3.run())
+    assert [ln.speaker_id for ln in rec3.lines] == ["S1", "S2", "S1", "S2"]

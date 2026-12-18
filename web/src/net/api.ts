@@ -172,6 +172,30 @@ export interface DemoSyncStatus {
   voices: string[];
 }
 
+export interface PreviewSettings {
+  enabled: boolean;
+  has_code: boolean;
+  label: string;
+  extra_delay_s: number;
+  delay_jitter_s: number;
+  speaker_swap_pct: number;
+  word_error_pct: number;
+  skip_pct: number;
+  flat_emotion_pct: number;
+  switch_lag_lines: number;
+  session_cap_min: number;
+}
+export type PreviewChange = Partial<Omit<PreviewSettings, "has_code">> & { code?: string; preset?: string };
+export interface PreviewState {
+  settings: PreviewSettings;
+  presets: Record<string, Partial<PreviewSettings>>;
+}
+export interface Edition {
+  edition: "full" | "preview";
+  label?: string;
+  session_cap_min?: number;
+}
+
 export interface CreateSessionBody {
   clip_id: string;
   max_speakers: number;
@@ -322,6 +346,16 @@ export const api = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+      }),
+    ),
+  edition: async (): Promise<Edition> => json<Edition>(await apiFetch("/api/edition")),
+  previewSettings: async (): Promise<PreviewState> => json<PreviewState>(await apiFetch("/api/editions/preview")),
+  savePreview: async (c: PreviewChange): Promise<PreviewSettings> =>
+    json<PreviewSettings>(
+      await apiFetch("/api/editions/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(c),
       }),
     ),
   stopSession: async (id: string): Promise<void> => {

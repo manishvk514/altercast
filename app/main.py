@@ -705,8 +705,61 @@ async def upload_clip(file: UploadFile = File(...)) -> ClipOut:
     raise HTTPException(400, "file is not a readable video")
 
 
+def _preview_for(request: Request) -> Any | None:
+    """The client preview's faults when this request came in with the preview code."""
+    from engine.edition import forced_preview, load_profile
+
+    if getattr(request.state, "edition", "") == "preview" or forced_preview():
+        p = load_profile()
+        p.enabled = True
+        return p
+    return None
+
+
+@app.get("/api/edition")
+def edition(request: Request) -> dict[str, object]:
+    """Which edition this caller gets. The client never sees the fault settings."""
+    p = _preview_for(request)
+    if p is None:
+        return {"edition": "full"}
+    return {"edition": "preview", "label": p.label, "session_cap_min": p.session_cap_min}
+
+
+@app.get("/api/editions/preview")
+def preview_get() -> dict[str, object]:
+    """Control Centre: the client preview settings (owner only; the code itself is never sent)."""
+    _voices_editable()
+    from engine.edition import PRESETS, PreviewProfile
+
+    return {"settings": PreviewProfile.from_dict(manager.library.preview_settings()).public(),
+            "presets": PRESETS}  # fmt: skip
+
+
+@app.post("/api/editions/preview")
+def preview_set(body: dict[str, Any]) -> dict[str, object]:
+    """Control Centre: change the client preview (owner only). Send only the fields to change;
+    {"preset": "medium"} applies a ready-made level."""
+    _voices_editable()
+    from engine.edition import PRESETS
+
+    changes = {k: v for k, v in body.items() if k != "preset"}
+    preset = body.get("preset")
+    if preset:
+        if preset not in PRESETS:
+            raise HTTPException(400, "unknown preset")
+        changes = {**PRESETS[preset], **changes}
+    if "code" in changes and changes["code"] is not None:
+        code = str(changes["code"]).strip()
+        if code and code == access_code():
+            raise HTTPException(409, "use a different code from your own access code")
+        if code and len(code) < 6:
+            raise HTTPException(400, "use at least 6 characters")
+    out: dict[str, object] = manager.library.set_preview(changes)
+    return out
+
+
 @app.post("/api/sessions", response_model=SessionCreated)
-def create_session(body: CreateSession) -> SessionCreated:
+def create_session(body: CreateSession, request: Request) -> SessionCreated:
     if manager.models is None:
         raise HTTPException(503, "models are not loaded")
     try:
@@ -718,6 +771,7 @@ def create_session(body: CreateSession) -> SessionCreated:
             body.speed,
             body.view_delay_s,
             body.known_voices,
+            preview=_preview_for(request),
         )
     except SessionBusyError as e:
         raise HTTPException(409, e.detail()) from e
@@ -729,14 +783,19 @@ def create_session(body: CreateSession) -> SessionCreated:
 
 
 @app.post("/api/live/sessions", response_model=SessionCreated)
-def create_live_session(body: LiveSessionCreate) -> SessionCreated:
+def create_live_session(body: LiveSessionCreate, request: Request) -> SessionCreated:
     """Live input: after `start`, the client streams mono 16 kHz PCM16 as binary WebSocket frames
     (the Chrome extension and the Live capture page do this for any tab or live stream)."""
     if manager.models is None:
         raise HTTPException(503, "models are not loaded")
     try:
         ps = manager.create_live(
-            body.max_speakers, body.voice_map, body.view_delay_s, body.label, body.known_voices
+            body.max_speakers,
+            body.voice_map,
+            body.view_delay_s,
+            body.label,
+            body.known_voices,
+            preview=_preview_for(request),
         )
     except SessionBusyError as e:
         raise HTTPException(409, e.detail()) from e
@@ -782,9 +841,13 @@ def _status_of(ps) -> SessionStatus:  # type: ignore[no-untyped-def]
 
 
 @app.get("/api/sessions", response_model=list[SessionStatus])
-def list_sessions() -> list[SessionStatus]:
-    """Sessions this server process knows (newest first), each with its state and next actions."""
-    return [_status_of(ps) for ps in reversed(list(manager.sessions.values()))][:20]
+def list_sessions(request: Request) -> list[SessionStatus]:
+    """Sessions this server process knows (newest first), each with its state and next actions.
+    The client preview sees only its own preview sessions."""
+    items = list(manager.sessions.values())
+    if getattr(request.state, "edition", None) == "preview":
+        items = [ps for ps in items if getattr(ps.engine, "preview", None) is not None]
+    return [_status_of(ps) for ps in reversed(items)][:20]
 
 
 @app.get("/api/sessions/{sid}", response_model=SessionStatus)

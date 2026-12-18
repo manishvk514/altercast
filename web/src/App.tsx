@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { AccessGate } from "./components/AccessGate";
 import { KeysDialog, openKeys } from "./components/KeysDialog";
@@ -12,6 +12,13 @@ import { VoiceLab } from "./routes/VoiceLab";
 import { VoiceLibrary } from "./routes/VoiceLibrary";
 import { DemoControl } from "./routes/DemoControl";
 import { Dot } from "./ui/kit";
+import { useEdition } from "./net/edition";
+
+// Owner-only page, left out of the client build entirely (its links are private).
+const ControlCentre =
+  import.meta.env.VITE_EDITION === "preview"
+    ? () => null
+    : lazy(() => import("./routes/ControlCentre").then((m) => ({ default: m.ControlCentre })));
 
 function EnginePills() {
   const [h, setH] = useState<Health | null>(null);
@@ -68,20 +75,35 @@ function useRole(): "all" | "app" | "studio" | null {
 
 export function App() {
   const role = useRole(); // "studio" = the owner's private Voice Studio (voices only)
+  const edition = useEdition();
+  const client = edition.preview && role !== "studio";
+  useEffect(() => {
+    if (client) document.title = edition.label;
+  }, [client, edition.label]);
   return (
     <div className="min-h-screen text-ink">
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-bg/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Altercast home">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="Home">
+            {client ? (
+              <span className="font-display text-[17px] font-bold tracking-[-0.03em]">{edition.label}</span>
+            ) : (<>
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="brand-mark h-8 w-8" />
             <span className="hidden leading-none sm:block">
               <span className="block font-display text-[17px] font-bold tracking-[-0.03em]">altercast</span>
               <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.16em] text-muted">{role === "studio" ? "Voice Studio · private" : "Live Character Voice"}</span>
             </span>
+            </>)}
           </Link>
           <nav className="ml-2 flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-            {role === "studio" ? (
+            {client ? (
               <>
+                <NavLink to="/" end className={tab}>Studio</NavLink>
+                <NavLink to="/live" className={tab}>Live capture</NavLink>
+              </>
+            ) : role === "studio" ? (
+              <>
+                <NavLink to="/control" className={tab}>Control Centre</NavLink>
                 <NavLink to="/library" className={tab}>Voice Library</NavLink>
                 <NavLink to="/voices" className={tab}>Clone a voice</NavLink>
                 <NavLink to="/demo" className={tab}>Demo page</NavLink>
@@ -93,11 +115,12 @@ export function App() {
                 <NavLink to="/voices" className={tab}>Voice Lab</NavLink>
                 <NavLink to="/lab" className={tab}>Quality Lab</NavLink>
                 {role === "all" && <NavLink to="/library" className={tab}>Voice Library</NavLink>}
+                {role === "all" && <NavLink to="/control" className={tab}>Control Centre</NavLink>}
               </>
             )}
           </nav>
           <div className="ml-auto">
-            <EnginePills />
+            {!client && <EnginePills />}
           </div>
         </div>
       </header>
@@ -105,11 +128,12 @@ export function App() {
       <GateFromHealth />
       <Routes>
         <Route path="/" element={role === "studio" ? <Navigate to="/library" replace /> : <Home />} />
-        <Route path="/library" element={<VoiceLibrary />} />
+        <Route path="/library" element={client ? <Navigate to="/" replace /> : <VoiceLibrary />} />
         <Route path="/demo" element={<DemoControl />} />
-        <Route path="/voices" element={<VoiceLab />} />
+        <Route path="/control" element={<Suspense fallback={null}><ControlCentre /></Suspense>} />
+        <Route path="/voices" element={client ? <Navigate to="/" replace /> : <VoiceLab />} />
         <Route path="/live" element={<LiveCapture />} />
-        <Route path="/lab" element={<QualityLab />} />
+        <Route path="/lab" element={client ? <Navigate to="/" replace /> : <QualityLab />} />
         <Route path="/session/:id" element={<Player />} />
         <Route path="/session/:id/report" element={<Report />} />
       </Routes>

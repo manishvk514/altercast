@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import hmac
 import os
+import re
 import subprocess
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -43,6 +44,31 @@ def extra_origins() -> list[str]:
 
 def access_code() -> str:
     return os.environ.get("LCV_ACCESS_CODE", "").strip()
+
+
+def _preview_code() -> str:
+    """The client preview's access code (set in the Voice Studio), when the preview is on."""
+    from engine.edition import load_profile
+
+    p = load_profile()
+    return p.code.strip() if p.enabled else ""
+
+
+# What the client preview code may reach: watching, starting and stopping sessions with the
+# built-in voices. Owner pages (keys, voice library, demo page, Control Centre) are refused.
+_PREVIEW_ALLOWED = [
+    ("GET", re.compile(r"^/api/(health|edition|voices|clips)$")),
+    ("GET", re.compile(r"^/api/sessions(/[\w-]+(/(record|lines\.csv|report|files/[\w.-]+))?)?$")),
+    ("POST", re.compile(r"^/api/(sessions|live/sessions|clips)$")),
+    ("POST", re.compile(r"^/api/sessions/[\w-]+/stop$")),
+    ("POST", re.compile(r"^/api/voices/[\w.-]+/say$")),
+    ("GET", re.compile(r"^/media/(tts|voices)/")),
+    ("WS", re.compile(r"^/ws/sessions/[\w-]+$")),
+]
+
+
+def preview_may(method: str, path: str) -> bool:
+    return any(m == method and rx.match(path) for m, rx in _PREVIEW_ALLOWED)
 
 
 ASGIApp = Callable[[dict[str, Any], Callable[..., Awaitable[Any]], Callable[..., Awaitable[Any]]],
@@ -77,10 +103,28 @@ class AccessCodeMiddleware:
         if hmac.compare_digest(given.encode(), code.encode()):
             await self.app(scope, receive, send)
             return
+        preview_code = _preview_code()
+        if preview_code and given and hmac.compare_digest(given.encode(), preview_code.encode()):
+            method = "WS" if scope["type"] == "websocket" else str(scope.get("method", "GET"))
+            if method in ("HEAD", "OPTIONS"):
+                method = "GET"
+            if preview_may(method, str(scope.get("path", ""))):
+                scope.setdefault("state", {})["edition"] = "preview"  # client preview link
+                await self.app(scope, receive, send)
+                return
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 4403})
+                return
+            await self._deny(scope, send, 403, b'{"detail":"not available in this app"}')
+            return
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 4401})
             return
-        body = b'{"detail":"access code required"}'
+        await self._deny(scope, send, 401, b'{"detail":"access code required"}')
+
+    @staticmethod
+    async def _deny(scope: dict[str, Any], send: Callable[..., Awaitable[Any]], status: int,
+                    body: bytes) -> None:  # fmt: skip
         origin = dict(scope.get("headers", [])).get(b"origin")
         headers = [
             (b"content-type", b"application/json"),
@@ -88,7 +132,7 @@ class AccessCodeMiddleware:
         ]
         if origin:
             headers += [(b"access-control-allow-origin", origin), (b"vary", b"Origin")]
-        await send({"type": "http.response.start", "status": 401, "headers": headers})
+        await send({"type": "http.response.start", "status": status, "headers": headers})
         await send({"type": "http.response.body", "body": body})
 
 

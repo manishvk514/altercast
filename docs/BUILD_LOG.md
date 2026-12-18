@@ -937,3 +937,28 @@ hosted engine as default.
 - Verified live: test visit saved to `manishvk18/site-analytics-data`
   (`events/20261216-142818-17bb3a.jsonl`, "Scheduled Commit"), and after a full Space restart
   `/health` showed `visits loaded: 1`.
+
+## 2026-12-18 — Editions: Control Centre + client preview (client MVP)
+
+- One engine, two editions. `engine/edition.py` holds the preview profile, presets
+  (off/light/medium/heavy) and the faults: extra delay ± spread, speaker mix-ups (weighted to
+  short lines and speaker changes), misheard words (names/numbers first), skipped lines, flat
+  emotion, voice-change lag, session limit. Faults repeat for the same session/line (hashed).
+- Delay is added to each line's play time, not before TTS: Synced mode's 6 s buffer would have
+  hidden a pre-TTS delay entirely, and in Live mode it pushed lines into the drop rule.
+- Access: the client code (set in the Control Centre, stored in the private library) is accepted
+  only while the preview is on and only for the client app's endpoints; owner pages answer 403.
+  The client's session list shows only preview sessions.
+- Web: new Control Centre page in the Studio (all version links with live status, preset buttons,
+  a slider per fault with a good/noticeable/broken scale, example strip of 24 lines, code field).
+  The app switches to the client look (neutral name, Studio + Live capture only, no engine pills,
+  no "no lag" claims) when `/api/edition` says preview; `VITE_EDITION=preview` builds start in it
+  and leave the Control Centre code out of the bundle.
+- Tests: 8 edition tests (rates, repeatability, clamping, privacy, allow-list) + a full fake
+  session with preview faults (swaps, flat emotion, ≥ 1 s felt delay, skip-all, switch lag,
+  disabled profile = normal). Unit 119 passed; web 20 passed; tsc + eslint clean.
+- Checked locally (Playwright): Control Centre at 1360 px and 390 px (no page overflow), preset
+  save round trip; client code → title "Voice Changer App", 2 tabs, `/lab` redirected, owner
+  endpoint 403.
+- Docs: `docs/EDITIONS.md` (how it works, the noticeable/broken lines, where real accuracy work
+  applies). STATE_MACHINES row 16.

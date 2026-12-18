@@ -287,6 +287,7 @@ class SessionManager:
         speed: float = 1.0,
         view_delay_s: float = 0.0,
         known_voices: list[str] | None = None,
+        preview: Any | None = None,
     ) -> PilotSession:
         self._replace_stuck()  # an abandoned or stuck session never blocks a new one
         clip = CLIPS_DIR / Path(clip_id).name
@@ -307,7 +308,7 @@ class SessionManager:
             enroll = load_enroll(enroll_path_for(clip.stem))
         engine = Session(
             cfg, clip, self.models, out, session_id=sid, enroll=enroll, voice_map=voice_map,
-            known_voices=known_voice_clips(known_voices or []),
+            known_voices=known_voice_clips(known_voices or []), preview=preview,
         )  # fmt: skip
         ps = PilotSession(sid, clip, cfg, engine, out, use_enroll=enroll is not None)
         self.sessions[sid] = ps
@@ -335,6 +336,7 @@ class SessionManager:
         view_delay_s: float = 0.0,
         label: str = "live",
         known_voices: list[str] | None = None,
+        preview: Any | None = None,
     ) -> PilotSession:
         """A session fed by live audio from a capture client (extension / Live capture page)."""
         from engine.ingest.live import LiveSource
@@ -354,7 +356,8 @@ class SessionManager:
         source = LiveSource(cfg.audio.analysis_sr, record_path=str(out / "live_input.wav"))
         engine = Session(cfg, Path("live") / safe, self.models, out, session_id=sid,
                          voice_map=voice_map, live=source,
-                         known_voices=known_voice_clips(known_voices or []))  # fmt: skip
+                         known_voices=known_voice_clips(known_voices or []),
+                         preview=preview)  # fmt: skip
         ps = PilotSession(sid, Path("live") / safe, cfg, engine, out, use_enroll=False, live=source,
                           owner="capture")  # fmt: skip
         self.sessions[sid] = ps

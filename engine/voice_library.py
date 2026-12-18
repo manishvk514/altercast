@@ -142,8 +142,13 @@ class HubBackend:
                                commit_message=f"voice {slug}: delete")  # fmt: skip
 
     def upload_settings(self, src: Path) -> None:
-        self.api.upload_file(repo_id=self.repo_id, repo_type="dataset", path_or_fileobj=str(src),
-                             path_in_repo=BUILTINS, commit_message="built-in voices: settings")
+        self.api.upload_file(
+            repo_id=self.repo_id,
+            repo_type="dataset",
+            path_or_fileobj=str(src),
+            path_in_repo=BUILTINS,
+            commit_message="built-in voices: settings",
+        )
 
 
 def backend_from_env() -> Backend | None:
@@ -346,14 +351,44 @@ class VoiceLibrary:
         hidden = self.hidden_builtins()
         hidden = hidden - {voice_id} if on else hidden | {voice_id}
         self.dir.mkdir(parents=True, exist_ok=True)
+        self._save_settings({"hidden": sorted(hidden)})
+        return {"voice_id": voice_id, "enabled": on}
+
+    def _save_settings(self, update: dict[str, Any]) -> None:
+        """builtins.json holds "hidden" (built-in voices) and "preview" (client preview edition)."""
+        self.dir.mkdir(parents=True, exist_ok=True)
         path = self.dir / LOCAL_BUILTINS
-        path.write_text(json.dumps({"hidden": sorted(hidden)}, indent=2))
+        try:
+            data = json.loads(path.read_text())
+            data = data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            data = {}
+        data.update(update)
+        path.write_text(json.dumps(data, indent=2))
         if self.backend is not None:
             with self._lock:
                 self.backend.upload_settings(path)
                 self.head = self.backend.head()
         self._changed()
-        return {"voice_id": voice_id, "enabled": on}
+
+    # ---- client preview edition (engine/edition.py)
+    def preview_settings(self) -> dict[str, Any]:
+        try:
+            data = json.loads((self.dir / LOCAL_BUILTINS).read_text())
+            return dict(data.get("preview") or {}) if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def set_preview(self, changes: dict[str, Any]) -> dict[str, Any]:
+        from engine.edition import PreviewProfile
+
+        cur = self.preview_settings()
+        cur.update({k: v for k, v in changes.items() if v is not None})
+        clean = PreviewProfile.from_dict(cur)
+        from dataclasses import asdict
+
+        self._save_settings({"preview": asdict(clean)})
+        return clean.public()
 
     # ---- what the owner sees
     def listing(self) -> list[dict[str, Any]]:
