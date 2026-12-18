@@ -4,7 +4,7 @@ import { CloneStudio } from "../components/voicelab/CloneStudio";
 import { Playground } from "../components/voicelab/Playground";
 import { VoiceDetailPanel } from "../components/voicelab/VoiceDetailPanel";
 import { api, type Health, type Voice } from "../net/api";
-import { Avatar, PlayButton, TierBadge } from "../ui/kit";
+import { Avatar, PageHeader, PlayButton, Stat, TierBadge } from "../ui/kit";
 
 type Filter = "all" | "mine" | "builtin";
 
@@ -48,30 +48,19 @@ export function VoiceLab() {
   const shown = voices.filter((v) => (filter === "all" ? true : filter === "mine" ? v.custom : !v.custom));
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-6 sm:px-6">
-      {/* hero */}
-      <section className="relative overflow-hidden rounded-[24px] border border-white/[0.07] bg-gradient-to-br from-[#101a2b] via-[#0f1220] to-[#140f24] p-6 sm:p-10">
-        <div aria-hidden className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 gap-1.5 opacity-60 md:flex">
-          {Array.from({ length: 36 }, (_, i) => (
-            <span key={i} className="w-1.5 origin-center animate-bar rounded-full bg-gradient-to-t from-accent to-aqua"
-              style={{ height: `${30 + Math.abs(Math.sin(i * 0.7)) * 120}px`, animationDelay: `${(i % 9) * 0.12}s`, animationDuration: `${1 + (i % 5) * 0.2}s` }} />
-          ))}
-        </div>
-        <p className="eyebrow">Voice Lab</p>
-        <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold leading-tight sm:text-5xl">
-          <span className="gradient-text">Your voice, any moment.</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-[15px] text-muted">
-          {readOnly
-            ? "Every voice available for this app. Try any of them in any mood, then cast it on a commentator, live."
-            : "Clone a voice in seconds — or build a professional, emotion-aware voice from a few minutes of audio. Then cast it on any commentator, live."}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-6 text-sm">
-          <Stat n={voices.length} label="voices" />
-          <Stat n={mine.length} label="your clones" />
-          <Stat n={mine.filter((v) => v.tier === "pro").length} label="professional" />
-        </div>
-      </section>
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-8 sm:px-6">
+      <PageHeader
+        title="Voice Lab"
+        aside={<>
+          <Stat value={voices.length} label="voices" />
+          {!readOnly && <Stat value={mine.length} label="your clones" />}
+          {!readOnly && <Stat value={mine.filter((v) => v.tier === "pro").length} label="professional" />}
+        </>}
+      >
+        {readOnly
+          ? "Every voice available in this app. Try any of them in any mood, then cast it on a commentator."
+          : "Clone a voice from a short sample, or build a professional one that changes with the moment from a few minutes of audio. Then cast it on any commentator."}
+      </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {readOnly ? (
@@ -115,7 +104,6 @@ export function VoiceLab() {
       <section className="flex flex-col gap-4" data-testid="voice-library">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow">Library</p>
             <h2 className="mt-1 font-display text-2xl font-semibold">All voices</h2>
           </div>
           <div className="flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
@@ -171,11 +159,3 @@ export function VoiceLab() {
   );
 }
 
-function Stat({ n, label }: { n: number; label: string }) {
-  return (
-    <div>
-      <div className="font-display text-2xl font-semibold">{n}</div>
-      <div className="text-xs text-muted">{label}</div>
-    </div>
-  );
-}

@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
-// Altercast brand (brand/BRAND.md): midnight, glass panels, signal violet → aqua.
+// Altercast brand (brand/BRAND.md). Colour roles: violet = actions, aqua = speech/audio,
+// ember = on air / start live, mint = OK. Flat surfaces, no glow.
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
@@ -19,15 +20,16 @@ export default {
         excited: "#F5A524",
         peak: "#FF4D6D",
         ok: "#34D399",
+        ember: "#FF6A3D", // on-air tally / start live (brand Ember)
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         display: ["Sora", "Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "monospace"],
       },
-      borderRadius: { panel: "18px" },
+      borderRadius: { panel: "14px" },
       boxShadow: {
-        glow: "0 0 0 1px rgba(124,92,255,.4), 0 10px 40px -10px rgba(124,92,255,.55)",
+        glow: "0 0 0 1px rgba(124,92,255,.35)",
         card: "0 1px 0 0 rgba(255,255,255,.04) inset, 0 20px 40px -24px rgba(0,0,0,.8)",
       },
       keyframes: {

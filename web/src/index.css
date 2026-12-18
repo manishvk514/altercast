@@ -11,12 +11,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* One quiet light source from above, like a gallery monitor wall; no colour blobs. */
 body {
   background:
-    radial-gradient(1100px 620px at 8% -12%, rgba(124, 92, 255, 0.16), transparent 60%),
-    radial-gradient(900px 520px at 100% 0%, rgba(34, 211, 238, 0.08), transparent 60%),
+    linear-gradient(180deg, rgba(124, 92, 255, 0.05), transparent 320px),
     #070910;
-  background-attachment: fixed;
   min-height: 100vh;
 }
 
@@ -30,31 +29,41 @@ input[type="range"] {
 }
 
 @layer components {
+  /* Surfaces: flat groups. Hierarchy comes from spacing and type, not glow. */
   .panel {
-    @apply rounded-panel border border-white/[0.07] bg-panel/80 shadow-card backdrop-blur-xl;
+    @apply rounded-panel border border-white/[0.06] bg-panel;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
       disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary {
-    @apply btn bg-gradient-to-r from-[#8A6BFF] via-accent to-[#4F46E5] text-white shadow-glow hover:brightness-110 active:scale-[.98];
+    @apply btn bg-accent text-white hover:bg-[#8B6DFF] active:scale-[.98];
   }
   .btn-ghost {
-    @apply btn border border-white/10 bg-white/[0.03] text-ink hover:border-accent/60 hover:bg-white/[0.06];
+    @apply btn border border-white/10 text-ink hover:border-white/25 hover:bg-white/[0.04];
+  }
+  /* The broadcast "take" button: ember, used only for starting something live. */
+  .btn-air {
+    @apply btn bg-ember text-white hover:bg-[#FF7D55] active:scale-[.98] disabled:bg-white/10 disabled:text-muted disabled:opacity-100;
   }
   .field {
-    @apply w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-ink placeholder:text-muted/60
+    @apply w-full rounded-[10px] border border-white/10 bg-raised px-3 py-2.5 text-sm text-ink placeholder:text-muted/60
       focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/20;
   }
   .brand-mark {
-    @apply block shrink-0 drop-shadow-[0_6px_18px_rgba(124,92,255,.45)];
+    @apply block shrink-0;
   }
+  /* Group label inside a surface: small, sentence case. */
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+    @apply text-[13px] font-medium text-muted;
   }
   .gradient-text {
-    @apply bg-gradient-to-r from-[#B9A8FF] via-accent to-aqua bg-clip-text text-transparent;
+    @apply text-ink;
+  }
+  /* Timecode / measured numbers. */
+  .tc {
+    @apply font-mono tabular-nums tracking-tight;
   }
 }
 

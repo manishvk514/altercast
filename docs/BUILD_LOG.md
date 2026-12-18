@@ -969,3 +969,20 @@ hosted engine as default.
   errors; engine auto-updated to d3e3375 and answers CORS for the static host.
 - Open: the client code is not set yet, so the client link stays locked until it is typed in
   Control Centre → Client preview (I did not invent one).
+
+## 2026-12-18 — UI pass: broadcast console (app, Studio, client MVP)
+
+- Kept the brand (brand/BRAND.md colours and fonts); changed structure. Colour roles: violet =
+  actions, aqua = speech/audio, ember = on air / start live, mint = OK.
+- Header: underline tabs, one compact engines/keys button, and an On air tally (ember, with the
+  live session's line count, links to it; grey "Off air" otherwise). Polls `/api/sessions` (5 s).
+- Every page's gradient hero card + decorative waveform replaced by one `PageHeader` (title, one
+  plain line, key numbers/actions on the right). All pages share max-w-7xl (Live capture was full
+  width, Library narrower).
+- Flat surfaces (no blur, no glow shadow), solid violet primary button, new ember `btn-air` for
+  "Go live" / "Choose a tab and go live" (neutral when disabled), sentence-case labels and badges,
+  redundant labels above card titles removed, step numbers quiet.
+- Fixed a pre-existing horizontal overflow on Live capture at 390 px.
+- Checked with Playwright at 1360 and 390 px on Studio, Live capture, Voice Lab, Quality Lab,
+  Voice Library, Control Centre (all fit); On air tally with a mocked live session. Web 20 tests,
+  tsc, eslint pass. The demo page (demo/site) is separate and untouched.

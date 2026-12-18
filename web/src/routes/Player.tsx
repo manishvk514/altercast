@@ -268,7 +268,7 @@ export function Player() {
   return (
     <main className="mx-auto grid max-w-[1400px] gap-5 px-4 pb-12 pt-5 sm:px-6 xl:grid-cols-[1fr_420px]">
       <section className="flex flex-col gap-3">
-        <div ref={stageRef} className="group relative overflow-hidden rounded-[20px] border border-white/10 bg-black shadow-card" style={{ aspectRatio: "16 / 9" }}>
+        <div ref={stageRef} className="group relative overflow-hidden rounded-panel border border-white/10 bg-black" style={{ aspectRatio: "16 / 9" }}>
           {s.mediaUrl && (
             <video ref={videoRef} src={s.mediaUrl} crossOrigin="anonymous" playsInline preload="auto" className="h-full w-full" data-testid="video"
               onContextMenu={(e) => e.preventDefault()} onClick={togglePause} />

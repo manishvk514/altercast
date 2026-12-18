@@ -101,7 +101,6 @@ export function CloneStudio({ cloning, onCreated }: { cloning: boolean; onCreate
   return (
     <section className="panel flex flex-col gap-5 p-5 sm:p-6" data-testid="clone-studio">
       <div>
-        <p className="eyebrow">Create a voice</p>
         <h2 className="mt-1 font-display text-2xl font-semibold">Clone a voice</h2>
       </div>
 
@@ -120,11 +119,11 @@ export function CloneStudio({ cloning, onCreated }: { cloning: boolean; onCreate
           return (
             <button key={m} type="button" role="radio" aria-checked={on} onClick={() => setMode(m)}
               className={`relative flex flex-col justify-start overflow-hidden rounded-2xl border p-4 text-left transition ${
-                on ? "border-accent/70 bg-gradient-to-br from-accent/15 via-aqua/10 to-transparent shadow-glow" : "border-white/10 bg-white/[0.02] hover:border-white/25"
+                on ? "border-accent/70 bg-accent/[0.08]" : "border-white/10 bg-white/[0.02] hover:border-white/25"
               }`}>
               <div className="flex w-full items-center justify-between">
                 <span className="font-display text-base font-semibold">{info.title}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${m === "pro" ? "bg-gradient-to-r from-aqua to-accent text-white" : "bg-white/10 text-ink"}`}>{info.tag}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${m === "pro" ? "bg-aqua/15 text-aqua" : "bg-white/10 text-ink"}`}>{info.tag}</span>
               </div>
               <p className="mt-1 text-xs text-muted">{info.needs} · {info.time}</p>
               <ul className="mt-3 space-y-1 text-[12.5px] text-ink/85">

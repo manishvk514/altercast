@@ -107,10 +107,10 @@ export function Avatar({ name, id, size = 44 }: { name: string; id: string; size
 /* ---------- badges / pills ---------- */
 export function TierBadge({ tier }: { tier?: string }) {
   if (tier === "pro")
-    return <span className="rounded-full bg-gradient-to-r from-aqua to-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Pro clone</span>;
+    return <span className="rounded-full bg-aqua/15 px-2 py-0.5 text-[11px] font-semibold text-aqua">Pro clone</span>;
   if (tier === "instant")
-    return <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">Instant clone</span>;
-  return <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">Built-in</span>;
+    return <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-[#A996FF]">Instant clone</span>;
+  return <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted">Built-in</span>;
 }
 
 export function Dot({ ok }: { ok: boolean }) {
@@ -136,7 +136,7 @@ export function ScoreRing({ score, size = 88, label = "match" }: { score: number
       </svg>
       <div className="absolute text-center leading-none">
         <div className="font-display text-xl font-semibold" style={{ fontSize: size * 0.26 }}>{score}</div>
-        <div className="mt-1 text-[9px] uppercase tracking-widest text-muted">{label}</div>
+        <div className="mt-1 text-[10px] text-muted">{label}</div>
       </div>
     </div>
   );
@@ -199,4 +199,28 @@ export function MoodPicker({ value, onChange }: { value: string; onChange: (m: s
 export function fmtTime(s: number): string {
   const m = Math.floor(s / 60);
   return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+/* ---------- page header: title, one plain line, the page's key status on the right ---------- */
+export function PageHeader({ title, children, aside }: { title: string; children?: ReactNode; aside?: ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end gap-x-8 gap-y-4 border-b border-white/[0.06] pb-6">
+      <div className="min-w-0 max-w-2xl flex-1">
+        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">{title}</h1>
+        {children && <div className="mt-2 text-[15px] leading-relaxed text-muted">{children}</div>}
+      </div>
+      {aside && <div className="flex flex-wrap items-end gap-6">{aside}</div>}
+    </header>
+  );
+}
+
+/** A measured number with its label underneath (page header asides, summaries). */
+export function Stat({ value, label, tone = "ink" }: { value: ReactNode; label: string; tone?: "ink" | "ok" | "aqua" | "excited" }) {
+  const c = { ink: "text-ink", ok: "text-ok", aqua: "text-aqua", excited: "text-excited" }[tone];
+  return (
+    <div className="min-w-[64px]">
+      <div className={`tc text-2xl font-semibold ${c}`}>{value}</div>
+      <div className="mt-0.5 text-xs text-muted">{label}</div>
+    </div>
+  );
 }

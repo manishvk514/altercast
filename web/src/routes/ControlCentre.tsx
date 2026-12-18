@@ -3,7 +3,7 @@
 // saved to the private voice library; every engine picks them up within a minute.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type PreviewChange, type PreviewSettings } from "../net/api";
-import { Dot } from "../ui/kit";
+import { Dot, PageHeader } from "../ui/kit";
 
 /* ------------------------------------------------------------------ versions */
 interface Version {
@@ -55,7 +55,7 @@ function VersionCard({ v, extra }: { v: Version; extra?: string }) {
       <div className="flex items-center gap-2">
         {v.probe ? (ok === null ? <span className="h-2 w-2 rounded-full bg-white/20" /> : <Dot ok={ok} />) : <span className="h-2 w-2 rounded-full bg-white/20" />}
         <span className="font-display text-[15px] font-semibold">{v.name}</span>
-        <span className={`ml-auto rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${TONE[v.tone]}`}>{v.tag}</span>
+        <span className={`ml-auto rounded-full border px-2 py-0.5 text-[11px] font-medium ${TONE[v.tone]}`}>{v.tag}</span>
       </div>
       <p className="text-[13px] leading-relaxed text-muted">{v.what}</p>
       {extra && <p className="text-[12px] font-medium text-accent">{extra}</p>}
@@ -244,15 +244,14 @@ export function ControlCentre() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Control Centre</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-[-0.03em]">Every version, one place</h1>
-        </div>
-        <span className={`ml-auto text-xs ${state === "error" ? "text-peak" : "text-muted"}`}>
-          {state === "saving" ? "Saving…" : state === "saved" ? "Saved · engines update within a minute" : state === "error" ? `Not saved: ${error}` : ""}
-        </span>
-      </div>
+      <PageHeader
+        title="Control Centre"
+        aside={<span className={`text-xs ${state === "error" ? "text-peak" : "text-muted"}`} role="status">
+          {state === "saving" ? "Saving…" : state === "saved" ? "Saved. Engines pick it up within a minute." : state === "error" ? `Not saved: ${error}` : ""}
+        </span>}
+      >
+        Every version of the product in one place, and the limits for the client preview link.
+      </PageHeader>
 
       <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="versions">
         {VERSIONS.map((v) => (

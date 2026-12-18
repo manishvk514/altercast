@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type BuiltinVoice, type DemoSyncStatus, type LibraryVoice, type Voice, type VoiceLibraryStatus } from "../net/api";
-import { Avatar, PlayButton, TierBadge } from "../ui/kit";
+import { Avatar, PageHeader, PlayButton, Stat, TierBadge } from "../ui/kit";
 
 export function VoiceLibrary() {
   const [lib, setLib] = useState<VoiceLibraryStatus | null>(null);
@@ -55,29 +55,25 @@ export function VoiceLibrary() {
   const readOnly = lib !== null && !lib.can_edit;
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-16 pt-6 sm:px-6">
-      <section className="rounded-[24px] border border-white/[0.07] bg-gradient-to-br from-[#17133a] via-[#0b0d18] to-[#08202a] p-6 sm:p-8">
-        <p className="eyebrow">Voice Studio · owner only</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold sm:text-4xl">
-          <span className="gradient-text">Your voice library</span>
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Every voice you clone is kept here permanently — restarts and updates never remove it. Choose which voices the app offers
-          (<b className="text-ink">In app</b>) and which stay private (<b className="text-ink">Hidden</b>). Changes reach the app within about 10 seconds,
-          and the recorded demo page follows the same switches.
-        </p>
-        <div className="mt-5 flex flex-wrap items-center gap-6 text-sm">
-          <Stat n={voices.length} label="cloned voices kept" />
-          <Stat n={kept} label="offered in the app" />
-          <Stat n={voices.length + builtins.length - kept} label="hidden" />
-          <div className="ml-auto flex items-center gap-2">
-            <Link to="/voices" className="btn-primary !py-2">+ Clone a new voice</Link>
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-8 sm:px-6">
+      <PageHeader
+        title="Voice library"
+        aside={<>
+          <Stat value={voices.length} label="cloned, kept" />
+          <Stat value={kept} label="in the app" tone="ok" />
+          <Stat value={voices.length + builtins.length - kept} label="hidden" />
+          <div className="flex items-center gap-2">
+            <Link to="/voices" className="btn-primary !py-2">Clone a voice</Link>
             <button type="button" className="btn-ghost !py-2" onClick={() => void act("sync", () => api.syncVoiceLibrary())} disabled={busy !== null}>
-              ⟳ Sync now
+              Sync now
             </button>
           </div>
-        </div>
-      </section>
+        </>}
+      >
+        Every voice you clone is kept here, through restarts and updates. Choose which ones the app offers
+        (<b className="text-ink">In app</b>) and which stay private (<b className="text-ink">Hidden</b>). The app follows within
+        about 10 seconds, and the recorded demo page follows the same switches.
+      </PageHeader>
 
       <StorageNote lib={lib} />
       {lib?.demo && <DemoNote demo={lib.demo} busy={busy !== null} onUpdate={() => void act("demo", () => api.syncDemoPage())} />}
@@ -224,11 +220,3 @@ function DemoNote({ demo, busy, onUpdate }: { demo: DemoSyncStatus; busy: boolea
   );
 }
 
-function Stat({ n, label }: { n: number; label: string }) {
-  return (
-    <div>
-      <div className="font-display text-2xl font-semibold">{n}</div>
-      <div className="text-xs text-muted">{label}</div>
-    </div>
-  );
-}

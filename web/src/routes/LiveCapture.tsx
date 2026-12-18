@@ -10,7 +10,7 @@ import { DelayedVideo, LiveRelay, type RelayStatus } from "../live/relay";
 import { api, type Voice } from "../net/api";
 import { API_BASE, getCode } from "../net/base";
 import { useSession } from "../store/session";
-import { Avatar, PlayButton } from "../ui/kit";
+import { Avatar, PageHeader, PlayButton } from "../ui/kit";
 
 const SPEAKER_COLORS = ["#8B7BFF", "#22D3EE", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
 
@@ -127,26 +127,20 @@ export function LiveCapture() {
   const speakerViews = s.speakerOrder.map((k) => s.speakers[k]).filter((x) => x !== undefined);
 
   return (
-    <main className="mx-auto flex max-w-[1400px] flex-col gap-5 px-4 pb-16 pt-5 sm:px-6">
-      <section className="relative overflow-hidden rounded-[24px] border border-white/[0.07] bg-gradient-to-br from-[#17133a] via-[#0b0d18] to-[#1b0f22] px-6 py-6 sm:px-8">
-        <p className="eyebrow">Live capture</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold leading-tight sm:text-4xl">
-          <span className="gradient-text">Any tab. Any live stream. Re-voiced live.</span>
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Share a Chrome tab that is playing a match (YouTube, Twitch, a broadcaster's player…). Its sound is re-voiced in the characters
-          you cast. Prefer one click? Use the <a className="text-accent underline" href="#extension">Chrome extension</a>.
-        </p>
-      </section>
+    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 pb-16 pt-8 sm:px-6">
+      <PageHeader title="Live capture">
+        Share a Chrome tab that is playing a match (YouTube, Twitch, a broadcaster's player). Its commentary is re-voiced
+        in the characters you cast. For one click on any tab, use the <a className="text-accent underline" href="#extension">Chrome extension</a>.
+      </PageHeader>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
-        <section className="flex flex-col gap-3">
-          <div className="relative overflow-hidden rounded-[20px] border border-white/10 bg-black shadow-card" style={{ aspectRatio: "16 / 9" }}>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <section className="flex min-w-0 flex-col gap-3">
+          <div className="relative overflow-hidden rounded-panel border border-white/10 bg-black" style={{ aspectRatio: "16 / 9" }}>
             <video ref={videoRef} playsInline muted className="h-full w-full object-contain" data-testid="live-video" />
             {!running && status?.state !== "ended" && (
               <div className="absolute inset-0 grid place-items-center p-6 text-center">
                 <div>
-                  <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-accent to-aqua text-2xl shadow-glow">⦿</div>
+                  <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-xl border border-white/15 text-2xl text-aqua">⦿</div>
                   <p className="text-lg font-semibold">Pick a tab to re-voice</p>
                   <p className="mt-1 text-sm text-muted">Choose a <b>Chrome tab</b> in the share dialog and keep <b>“Also share tab audio”</b> on.</p>
                 </div>
@@ -177,8 +171,8 @@ export function LiveCapture() {
 
           <div className="panel flex flex-wrap items-center gap-3 p-4">
             {!running ? (
-              <button type="button" className="btn-primary !rounded-full !px-6 !py-3" onClick={() => void start()} data-testid="live-start">
-                ⦿ Choose a tab & start
+              <button type="button" className="btn-air !px-6 !py-3" onClick={() => void start()} data-testid="live-start">
+                Choose a tab and go live
               </button>
             ) : (
               <button type="button" className="btn !rounded-full bg-peak !px-6 !py-3 text-white" onClick={stop} data-testid="live-stop">■ Stop</button>
@@ -305,7 +299,6 @@ export function LiveCapture() {
 
       <section id="extension" className="panel grid gap-4 p-6 md:grid-cols-[1fr_1fr]">
         <div>
-          <p className="eyebrow">One-click on any tab</p>
           <h2 className="mt-1 font-display text-2xl font-semibold">Chrome extension</h2>
           <p className="mt-2 text-sm text-muted">Click the extension on any tab playing a live stream: <b>Synced window</b> opens a delayed, perfectly-synced
             viewer; <b>Live overlay</b> re-voices the tab you are watching with subtitles on the page.</p>

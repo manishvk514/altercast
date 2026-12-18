@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, errorFrom, type Clip } from "../net/api";
 import { apiFetch } from "../net/base";
+import { PageHeader } from "../ui/kit";
 
 interface Run {
   session_id: string;
@@ -89,16 +90,12 @@ export function QualityLab() {
   const latest = runs[0];
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-6 sm:px-6">
-      <section className="rounded-[24px] border border-white/[0.07] bg-gradient-to-br from-[#17133a] via-[#0b0d18] to-[#08202a] p-6 sm:p-8">
-        <p className="eyebrow">Quality Lab</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold sm:text-4xl"><span className="gradient-text">Measured, not guessed.</span></h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          A test plays a match whose exact script is known through the <b className="text-ink">same live pipeline viewers use</b>, at real speed.
-          Then every generated voice line is listened to again by a second speech model and compared word by word with the script. Delay is
-          measured from each original line's start to its voice's start. Nothing here is estimated.
-        </p>
-      </section>
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-8 sm:px-6">
+      <PageHeader title="Quality Lab">
+        A test plays a match with a known script through the same live pipeline viewers use, at real speed. A second speech
+        model then listens to every voice line and compares it word by word with the script. Delay runs from each original
+        line's start to its voice's start.
+      </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <section className="panel flex flex-col gap-4 p-5" data-testid="lab-setup">

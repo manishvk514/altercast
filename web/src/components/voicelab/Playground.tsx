@@ -37,7 +37,6 @@ export function Playground({ voices, voiceId, setVoiceId }: { voices: Voice[]; v
   return (
     <section className="panel flex flex-col gap-4 p-5 sm:p-6" id="playground" data-testid="playground">
       <div>
-        <p className="eyebrow">Playground</p>
         <h2 className="mt-1 font-display text-2xl font-semibold">Hear it say anything</h2>
       </div>
       <label className="flex flex-col gap-1.5">

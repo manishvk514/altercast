@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { EngineBanner } from "../components/EngineBanner";
 import { api, ApiError, type Clip, type Health, type Voice } from "../net/api";
 import { useEdition } from "../net/edition";
-import { Avatar, DropZone, PlayButton, TierBadge } from "../ui/kit";
+import { Avatar, DropZone, PageHeader, PlayButton, TierBadge } from "../ui/kit";
 
 const SPEAKER_COLORS = ["#8B7BFF", "#22D3EE", "#F5A524", "#34D399", "#FF6A3D", "#F472B6", "#E8E36B", "#60A5FA"];
 const SYNC_DEFAULT_S = 6;
@@ -114,27 +114,14 @@ export function Home() {
   };
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-6 sm:px-6">
-      <section className="relative overflow-hidden rounded-[24px] border border-white/[0.07] bg-gradient-to-br from-[#17133a] via-[#0b0d18] to-[#170f26] px-6 py-8 sm:px-10 sm:py-10">
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 items-center justify-end gap-1 pr-10 opacity-70 md:flex">
-          {Array.from({ length: 48 }, (_, i) => (
-            <span key={i} className="w-1 animate-bar rounded-full bg-gradient-to-t from-accent via-[#8A6BFF] to-aqua"
-              style={{ height: `${18 + Math.abs(Math.sin(i * 0.45) * Math.cos(i * 0.13)) * 150}px`, animationDelay: `${(i % 12) * 0.09}s`, animationDuration: `${0.9 + (i % 6) * 0.18}s` }} />
-          ))}
-        </div>
-        <p className="eyebrow">Studio</p>
-        <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold leading-tight sm:text-5xl">
-          <span className="gradient-text">Re-voice live commentary in any character.</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-[15px] text-muted">
-          Words, speakers and emotion are detected as the match plays and every line is re-spoken in the voice you cast.
-          {!client && " In Synced mode each voice lands right on its moment — no lag, nothing skipped."}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <a href="#step-footage" className="btn-primary">Start a session</a>
-          {!client && <Link to="/voices" className="btn-ghost">Clone a voice →</Link>}
-        </div>
-      </section>
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-16 pt-8 sm:px-6">
+      <PageHeader
+        title="New session"
+        aside={!client && <Link to="/voices" className="btn-ghost">Clone a voice</Link>}
+      >
+        Pick a match, choose who re-speaks each commentator, and go live. Words, speakers and emotion are read as the
+        match plays.
+      </PageHeader>
 
       {!client && <EngineBanner health={health} />}
 
@@ -157,7 +144,7 @@ export function Home() {
                     </div>
                     <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                       <span className="truncate text-sm font-medium">{c.name}</span>
-                      {c.has_truth && <span className="shrink-0 rounded-full bg-calm/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-calm">scored</span>}
+                      {c.has_truth && <span className="shrink-0 rounded-full bg-calm/15 px-2 py-0.5 text-[11px] font-medium text-calm">Scored</span>}
                     </div>
                   </label>
                 );
@@ -261,7 +248,7 @@ export function Home() {
                       className={`rounded-xl border p-3 text-left transition ${mode === k ? "border-accent/70 bg-accent/10 shadow-glow" : "border-white/10 hover:border-white/25"}`}>
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-sm font-semibold">{title}</span>
-                        {tag && <span className="rounded-full bg-gradient-to-r from-aqua to-accent px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">{tag}</span>}
+                        {tag && <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#B7A7FF]">{tag}</span>}
                       </div>
                       <p className="mt-1 text-[11px] leading-snug text-muted">{desc}</p>
                     </button>
@@ -280,8 +267,8 @@ export function Home() {
                 Known commentators (enrollment file)
               </label>
               {speed !== 1 && <p className="mb-2 text-xs text-excited">Dev speed {speed}× — not a live measurement.</p>}
-              <button type="button" data-testid="start-session" disabled={!clipId || busy || !ready} className="btn-primary w-full !py-3.5 text-base" onClick={() => void start()}>
-                {busy ? "Starting…" : ready ? "● Start live session" : "Loading models…"}
+              <button type="button" data-testid="start-session" disabled={!clipId || busy || !ready} className="btn-air w-full !py-3.5 text-base" onClick={() => void start()}>
+                {busy ? "Going live…" : ready ? "Go live" : "Loading models…"}
               </button>
               {error && (
                 <div className="mt-3 text-sm text-peak" role="alert">
@@ -322,7 +309,7 @@ export function Home() {
 function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-aqua text-xs font-bold text-white">{n}</span>
+      <span className="tc grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/15 text-xs font-semibold text-ink">{n}</span>
       <div>
         <h2 className="font-display text-lg font-semibold leading-7">{title}</h2>
         {hint && <p className="text-xs text-muted">{hint}</p>}

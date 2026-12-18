@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { AccessGate } from "./components/AccessGate";
 import { KeysDialog, openKeys } from "./components/KeysDialog";
 import { api, type Health } from "./net/api";
+import { apiFetch } from "./net/base";
 import { Home } from "./routes/Home";
 import { LiveCapture } from "./routes/LiveCapture";
 import { QualityLab } from "./routes/QualityLab";
@@ -39,18 +40,54 @@ function EnginePills() {
   ];
   if (!h) return <span className="text-xs text-muted">connecting…</span>;
   return (
-    <div className="hidden items-center gap-2 lg:flex" data-testid="engine-pills">
+    <button type="button" onClick={openKeys} data-testid="engine-pills" title="Engines and keys"
+      className="hidden items-center gap-4 rounded-md px-2 py-1 text-xs text-muted transition hover:bg-white/[0.04] hover:text-ink lg:flex">
       {items.map((it) => (
-        <button type="button" key={it.k} title={e[it.k]?.note ?? ""} onClick={openKeys}
-          className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-muted transition hover:border-accent/50 hover:text-ink">
+        <span key={it.k} title={e[it.k]?.note ?? ""} className="flex items-center gap-1.5">
           <Dot ok={Boolean(e[it.k]?.online)} />
           {it.label}
-        </button>
+        </span>
       ))}
-      <button type="button" onClick={openKeys} className="rounded-full border border-white/10 px-3 py-1 text-xs text-muted transition hover:border-accent/50 hover:text-ink">
-        Keys
-      </button>
-    </div>
+      <span className="border-l border-white/10 pl-4">Keys</span>
+    </button>
+  );
+}
+
+/** Broadcast tally: lights ember while a session is live, and links to it. */
+function OnAirTally() {
+  const [live, setLive] = useState<{ id: string; lines: number } | null>(null);
+  useEffect(() => {
+    let stop = false;
+    const load = () =>
+      apiFetch("/api/sessions")
+        .then((r) => (r.ok ? r.json() : []))
+        .then((list: { session_id: string; status: string; metrics?: { lines?: number } }[]) => {
+          if (stop) return;
+          const s = list.find((x) => x.status === "live");
+          setLive(s ? { id: s.session_id, lines: s.metrics?.lines ?? 0 } : null);
+        })
+        .catch(() => undefined);
+    void load();
+    const t = window.setInterval(load, 5000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, []);
+  if (!live)
+    return (
+      <span className="flex items-center gap-2 rounded-md border border-white/10 px-2.5 py-1 text-xs text-muted" data-testid="tally">
+        <span className="h-2 w-2 rounded-full bg-white/20" />
+        Off air
+      </span>
+    );
+  return (
+    <Link to={`/session/${live.id}`} data-testid="tally"
+      className="flex items-center gap-2 rounded-md bg-ember px-2.5 py-1 text-xs font-semibold text-white">
+      <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+      On air
+      <span className="tc font-normal text-white/80">{live.lines} lines</span>
+    </Link>
   );
 }
 
@@ -63,7 +100,7 @@ function GateFromHealth() {
 }
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${isActive ? "bg-white/10 text-ink" : "text-muted hover:text-ink"}`;
+  `relative whitespace-nowrap px-3 py-[18px] text-sm font-medium transition after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full ${isActive ? "text-ink after:bg-accent" : "text-muted after:bg-transparent hover:text-ink"}`;
 
 function useRole(): "all" | "app" | "studio" | null {
   const [role, setRole] = useState<"all" | "app" | "studio" | null>(null);
@@ -82,8 +119,8 @@ export function App() {
   }, [client, edition.label]);
   return (
     <div className="min-h-screen text-ink">
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-bg/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-bg/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="Home">
             {client ? (
               <span className="font-display text-[17px] font-bold tracking-[-0.03em]">{edition.label}</span>
@@ -91,7 +128,7 @@ export function App() {
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="brand-mark h-8 w-8" />
             <span className="hidden leading-none sm:block">
               <span className="block font-display text-[17px] font-bold tracking-[-0.03em]">altercast</span>
-              <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.16em] text-muted">{role === "studio" ? "Voice Studio · private" : "Live Character Voice"}</span>
+              <span className="mt-0.5 block text-[11px] text-muted">{role === "studio" ? "Voice Studio · private" : "Live Character Voice"}</span>
             </span>
             </>)}
           </Link>
@@ -119,8 +156,9 @@ export function App() {
               </>
             )}
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
             {!client && <EnginePills />}
+            {role !== "studio" && <OnAirTally />}
           </div>
         </div>
       </header>
